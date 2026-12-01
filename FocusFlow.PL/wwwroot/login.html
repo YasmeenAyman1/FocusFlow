@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in — Focus Flow</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="login" data-auth="guest">
+  <main class="auth-page">
+    <div class="auth-box">
+      <a class="auth-logo" href="index.html">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <span>Focus Flow</span>
+      </a>
+      <div class="auth-panel">
+        <h1>Welcome back</h1>
+        <p class="sub">Log in to continue your focus streak.</p>
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input class="input" type="password" id="password" name="password" autocomplete="current-password" placeholder="Your password" required>
+          </div>
+          <div class="row between" style="margin:-4px 0 16px">
+            <span></span>
+            <a class="small" href="forgot-password.html">Forgot password?</a>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="login-submit">Log in</button>
+          <div class="auth-meta">
+            <a href="#" id="resend-link" hidden>Resend verification email</a>
+          </div>
+        </form>
+        <div class="auth-meta">No account? <a href="signup.html">Sign up</a></div>
+      </div>
+      <p class="auth-side-note">Focused study, calmer days.</p>
+    </div>
+  </main>
+  <script src="js/api.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</body>
+</html>

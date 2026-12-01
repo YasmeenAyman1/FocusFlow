@@ -1,0 +1,184 @@
+using FocusFlow.BLL.DTOs;
+using FocusFlow.BLL.Exceptions;
+using FocusFlow.BLL.Interfaces;
+using FocusFlow.BLL.Mappers;
+using FocusFlow.BLL.Options;
+using FocusFlow.DAL.Entities;
+using FocusFlow.DAL.UnitOfWork;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace FocusFlow.BLL.Services;
+
+public class NotificationService : INotificationService
+{
+    private readonly IUnitOfWork _uow;
+    private readonly IClock _clock;
+    private readonly IRealtimeNotifier _notifier;
+    private readonly IEmailQueue _emailQueue;
+    private readonly AppOptions _options;
+    private readonly ILogger<NotificationService> _logger;
+
+    public NotificationService(
+        IUnitOfWork uow,
+        IClock clock,
+        IRealtimeNotifier notifier,
+        IEmailQueue emailQueue,
+        IOptions<AppOptions> options,
+        ILogger<NotificationService> logger)
+    {
+        _uow = uow;
+        _clock = clock;
+        _notifier = notifier;
+        _emailQueue = emailQueue;
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    public async Task<IReadOnlyList<NotificationDto>> GetNotificationsAsync(int userId, bool unreadOnly, CancellationToken cancellationToken = default)
+    {
+        var notifications = await _uow.Notifications.GetForUserAsync(userId, unreadOnly, 50, cancellationToken);
+        return notifications.Select(NotificationMapper.ToDto).ToList();
+    }
+
+    public async Task MarkReadAsync(int userId, int notificationId, CancellationToken cancellationToken = default)
+    {
+        var notification = await _uow.Notifications.GetOwnedAsync(userId, notificationId, cancellationToken)
+            ?? throw new NotFoundException("Notification not found.");
+        notification.IsRead = true;
+        await _uow.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task MarkAllReadAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var notifications = await _uow.Notifications.FindAsync(n => n.UserId == userId && !n.IsRead, cancellationToken);
+        if (notifications.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var notification in notifications)
+        {
+            notification.IsRead = true;
+            _uow.Notifications.Update(notification);
+        }
+
+        await _uow.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<NotificationDto> CreateAsync(int userId, string notifType, string message, int? referenceId, CancellationToken cancellationToken = default)
+    {
+        if (!Enum.TryParse<NotificationType>(notifType, true, out var type) || !Enum.IsDefined(type))
+        {
+            throw new ValidationException("Unknown notification type.", new { field = "notifType" });
+        }
+
+        var notification = new Notification
+        {
+            UserId = userId,
+            NotifType = type,
+            Message = message.Length > 300 ? message[..300] : message,
+            ReferenceId = referenceId,
+            IsRead = false,
+            IsEmailed = false,
+            CreatedAt = _clock.UtcNow
+        };
+        await _uow.Notifications.AddAsync(notification, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        await PushAsync(userId, notification, cancellationToken);
+        return NotificationMapper.ToDto(notification);
+    }
+
+    public async Task NotifySessionStartedAsync(int teamId, string teamName, int sessionId, int starterId, string starterName,
+        IReadOnlyList<int> memberIds, CancellationToken cancellationToken = default)
+    {
+        var recipientIds = memberIds.Where(id => id != starterId).Distinct().ToList();
+        if (recipientIds.Count == 0)
+        {
+            return;
+        }
+
+        var users = await _uow.Users.FindAsync(u => recipientIds.Contains(u.UserId), cancellationToken);
+        var link = $"{_options.BaseUrl.TrimEnd('/')}/session-room.html?sessionId={sessionId}";
+        var notifications = new List<Notification>();
+
+        foreach (var user in users)
+        {
+            var emailed = false;
+            if (user.EmailNotificationsEnabled)
+            {
+                emailed = _emailQueue.Enqueue(new EmailJob(
+                    user.Email,
+                    $"{starterName} started a Focus Flow session",
+                    EmailTemplates.SessionStarted(user.FullName, starterName, teamName, link)));
+            }
+
+            notifications.Add(new Notification
+            {
+                UserId = user.UserId,
+                NotifType = NotificationType.SessionStarted,
+                Message = $"{starterName} started a session in {teamName}.",
+                ReferenceId = sessionId,
+                IsRead = false,
+                IsEmailed = emailed,
+                CreatedAt = _clock.UtcNow
+            });
+        }
+
+        await _uow.Notifications.AddRangeAsync(notifications, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+
+        foreach (var notification in notifications)
+        {
+            await PushAsync(notification.UserId, notification, cancellationToken);
+        }
+    }
+
+    public async Task NotifyJoinRequestAsync(int ownerId, int teamId, string teamName, string requesterName, CancellationToken cancellationToken = default)
+    {
+        var notification = new Notification
+        {
+            UserId = ownerId,
+            NotifType = NotificationType.JoinRequest,
+            Message = $"{requesterName} requested to join {teamName}.",
+            ReferenceId = teamId,
+            IsRead = false,
+            IsEmailed = false,
+            CreatedAt = _clock.UtcNow
+        };
+        await _uow.Notifications.AddAsync(notification, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        await PushAsync(ownerId, notification, cancellationToken);
+    }
+
+    public async Task NotifyRequestDecisionAsync(int userId, int teamId, string teamName, bool accepted, CancellationToken cancellationToken = default)
+    {
+        var notification = new Notification
+        {
+            UserId = userId,
+            NotifType = accepted ? NotificationType.RequestAccepted : NotificationType.RequestRejected,
+            Message = accepted
+                ? $"Your request to join {teamName} was accepted."
+                : $"Your request to join {teamName} was rejected.",
+            ReferenceId = teamId,
+            IsRead = false,
+            IsEmailed = false,
+            CreatedAt = _clock.UtcNow
+        };
+        await _uow.Notifications.AddAsync(notification, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        await PushAsync(userId, notification, cancellationToken);
+    }
+
+    private async Task PushAsync(int userId, Notification notification, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _notifier.NotifyNotificationAsync(userId, NotificationMapper.ToDto(notification), cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not push notification {NotificationId} in real time.", notification.NotificationId);
+        }
+    }
+}
