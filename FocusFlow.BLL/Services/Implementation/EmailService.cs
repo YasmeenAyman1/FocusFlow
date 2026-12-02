@@ -6,6 +6,8 @@ namespace FocusFlow.BLL.Services.Implementation;
 
 public class EmailService : IEmailService
 {
+    private const string LogoResourceName = "FocusFlow.BLL.Assets.favicon-128x128.png";
+
     private readonly SmtpOptions _smtp;
     private readonly FileStorageOptions _storage;
     private readonly ILogger<EmailService> _logger;
@@ -31,7 +33,18 @@ public class EmailService : IEmailService
             mime.From.Add(MailboxAddress.Parse(string.IsNullOrWhiteSpace(_smtp.From) ? "no-reply@focusflow.local" : _smtp.From));
             mime.To.Add(MailboxAddress.Parse(message.To));
             mime.Subject = message.Subject;
-            mime.Body = new BodyBuilder { HtmlBody = message.HtmlBody }.ToMessageBody();
+
+            var builder = new BodyBuilder { HtmlBody = message.HtmlBody };
+            using (var logoStream = typeof(EmailService).Assembly.GetManifestResourceStream(LogoResourceName))
+            {
+                if (logoStream is not null)
+                {
+                    var logo = builder.LinkedResources.Add("focusflow-logo.png", logoStream);
+                    logo.ContentId = EmailTemplates.LogoContentId;
+                }
+
+                mime.Body = builder.ToMessageBody();
+            }
 
             using var client = new SmtpClient();
             await client.ConnectAsync(_smtp.Host, _smtp.Port,
@@ -68,7 +81,21 @@ public class EmailService : IEmailService
         Directory.CreateDirectory(directory);
         var safeSubject = string.Concat(message.Subject.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
         var file = Path.Combine(directory, $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-{safeSubject}-{Guid.NewGuid():N}.html");
-        await File.WriteAllTextAsync(file, message.HtmlBody, cancellationToken);
+        await File.WriteAllTextAsync(file, InlineLogo(message.HtmlBody), cancellationToken);
         _logger.LogWarning("SMTP is not configured. Development email for {Recipient} written to {File}", message.To, file);
+    }
+
+    private static string InlineLogo(string html)
+    {
+        using var logoStream = typeof(EmailService).Assembly.GetManifestResourceStream(LogoResourceName);
+        if (logoStream is null)
+        {
+            return html;
+        }
+
+        using var buffer = new MemoryStream();
+        logoStream.CopyTo(buffer);
+        var dataUri = "data:image/png;base64," + Convert.ToBase64String(buffer.ToArray());
+        return html.Replace($"cid:{EmailTemplates.LogoContentId}", dataUri, StringComparison.Ordinal);
     }
 }

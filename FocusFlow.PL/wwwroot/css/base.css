@@ -46,7 +46,7 @@ ul{margin:0;padding:0;list-style:none}
   var(--c-bg)}
 .auth-layout{width:min(440px,100%)}
 .auth-brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:var(--space-6);font-weight:800;font-size:22px;letter-spacing:-.02em}
-.auth-brand .logo-mark{width:38px;height:38px}
+.auth-brand .logo-mark{width:46px;height:46px}
 .auth-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:18px;box-shadow:var(--shadow-lg);padding:32px}
 .auth-card h1{font-size:26px;margin-bottom:6px}
 .auth-sub{color:var(--c-text-muted);margin-bottom:24px}

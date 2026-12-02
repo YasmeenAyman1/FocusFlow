@@ -52,7 +52,7 @@
 
   function logo() {
     const mark = UI.el("span", { class: "logo-mark", "aria-hidden": "true" });
-    mark.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>';
+    mark.innerHTML = '<img src="favicon-192x192.png" alt="" width="40" height="40">';
     return mark;
   }
 

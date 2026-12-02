@@ -2,7 +2,8 @@
 .topnav-inner{width:min(1180px,calc(100% - 32px));margin:0 auto;height:var(--nav-height);display:flex;align-items:center;gap:20px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.02em;color:var(--c-text);text-decoration:none;flex:none}
 .brand:hover{text-decoration:none}
-.logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--c-primary),#8A5CF6);display:grid;place-items:center;color:#fff;font-size:16px;flex:none;box-shadow:0 4px 10px rgba(91,91,214,.3)}
+.logo-mark{width:40px;height:40px;display:grid;place-items:center;flex:none}
+.logo-mark img{width:100%;height:100%;object-fit:contain;display:block}
 .brand-name{color:var(--c-text)}
 .nav-links{display:flex;align-items:center;gap:2px;margin-left:8px}
 .nav-link{padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--c-text-muted);text-decoration:none;transition:background .15s,color .15s}
@@ -58,7 +59,7 @@
   radial-gradient(700px 420px at 100% 110%,rgba(48,164,108,.12),transparent 55%),var(--c-bg)}
 .auth-box{width:min(460px,100%)}
 .auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:22px;font-size:22px;font-weight:800;letter-spacing:-.02em}
-.auth-logo .logo-mark{width:40px;height:40px;font-size:19px}
+.auth-logo .logo-mark{width:48px;height:48px;font-size:19px}
 .auth-panel{background:var(--c-surface);border:1px solid var(--c-border);border-radius:18px;box-shadow:var(--shadow-lg);padding:32px}
 .auth-panel h1{font-size:25px;margin-bottom:6px;letter-spacing:-.02em}
 .auth-panel .sub{color:var(--c-text-muted);font-size:14px;margin-bottom:24px}
