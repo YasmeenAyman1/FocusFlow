@@ -1,0 +1,11 @@
+global using FocusFlow.BLL.Exception;
+global using FocusFlow.BLL.Helpers;
+global using FocusFlow.BLL.Options;
+global using FocusFlow.BLL.Services.Abstraction;
+global using FocusFlow.BLL.Services.Implementation;
+global using FocusFlow.BLL.ViewModels;
+global using FocusFlow.DAL.Entities;
+global using FocusFlow.DAL.UnitOfWork.Abstraction;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Options;

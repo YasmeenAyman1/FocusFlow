@@ -12,6 +12,7 @@ public class User
     public DateTime CreatedAt { get; set; }
 
     public ICollection<UserToken> Tokens { get; set; } = new List<UserToken>();
+    public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
     public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
     public ICollection<Goal> Goals { get; set; } = new List<Goal>();
     public ICollection<LibraryItem> LibraryItems { get; set; } = new List<LibraryItem>();

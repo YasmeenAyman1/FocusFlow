@@ -1,8 +1,3 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.PL.Hubs;
-using Microsoft.AspNetCore.SignalR;
-
 namespace FocusFlow.PL.Hubs;
 
 public class SignalRRealtimeNotifier : IRealtimeNotifier

@@ -64,6 +64,11 @@
 .auth-panel .sub{color:var(--c-text-muted);font-size:14px;margin-bottom:24px}
 .auth-meta{text-align:center;font-size:14px;color:var(--c-text-muted);margin-top:20px}
 .auth-meta a{font-weight:600}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:var(--c-text-muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--c-border)}
+.oauth-buttons{display:grid;gap:10px}
+.btn-oauth{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border);font-weight:600}
+.btn-oauth:hover{background:#F7F7FB;border-color:var(--c-text-muted)}
 .password-hint{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--c-text-muted);margin-top:-8px;margin-bottom:14px}
 .password-meter{height:4px;border-radius:999px;background:#ECECF3;flex:1;overflow:hidden}
 .password-meter span{display:block;height:100%;width:0;background:var(--c-danger);transition:width .2s,background .2s}

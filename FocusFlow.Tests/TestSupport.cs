@@ -1,13 +1,8 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.BLL.Options;
+using FocusFlow.BLL.Models;
 using FocusFlow.DAL.Data;
-using FocusFlow.DAL.Entities;
 using FocusFlow.DAL.Repositories;
-using FocusFlow.DAL.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using UnitOfWorkImpl = FocusFlow.DAL.UnitOfWork.UnitOfWork;
+using UnitOfWorkImpl = FocusFlow.DAL.UnitOfWork.Implementation.UnitOfWork;
 
 namespace FocusFlow.Tests;
 
@@ -27,18 +22,19 @@ internal sealed class TestDatabase : IDisposable
 
     public TestDatabase()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        var options = new DbContextOptionsBuilder<FocusFlowDbContext>()
             .UseInMemoryDatabase(_name)
             .Options;
-        Context = new AppDbContext(options);
+        Context = new FocusFlowDbContext(options);
     }
 
-    public AppDbContext Context { get; }
+    public FocusFlowDbContext Context { get; }
 
     public TestUnitOfWork CreateUnitOfWork() => new(new UnitOfWorkImpl(
         Context,
         new UserRepository(Context),
         new UserTokenRepository(Context),
+        new GenericRepository<ExternalLogin>(Context),
         new TaskRepository(Context),
         new GoalRepository(Context),
         new LibraryRepository(Context),
@@ -70,6 +66,7 @@ internal sealed class TestUnitOfWork : IUnitOfWork
 
     public IUserRepository Users => _inner.Users;
     public IUserTokenRepository UserTokens => _inner.UserTokens;
+    public IGenericRepository<ExternalLogin> ExternalLogins => _inner.ExternalLogins;
     public ITaskRepository Tasks => _inner.Tasks;
     public IGoalRepository Goals => _inner.Goals;
     public ILibraryRepository Library => _inner.Library;

@@ -1,8 +1,3 @@
-using FocusFlow.BLL.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 namespace FocusFlow.BLL.BackgroundServices;
 
 public class SessionTimerBackgroundService : BackgroundService
@@ -36,7 +31,7 @@ public class SessionTimerBackgroundService : BackgroundService
             {
                 break;
             }
-            catch (Exception ex)
+            catch (System.Exception ex)
             {
                 _logger.LogError(ex, "Timer background tick failed.");
             }

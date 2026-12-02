@@ -1,12 +1,7 @@
-using System.Security.Cryptography;
 using FocusFlow.BLL.BackgroundServices;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.BLL.Options;
-using FocusFlow.BLL.Services;
+using FocusFlow.BLL.Services.Implementation;
 using FocusFlow.DAL;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace FocusFlow.BLL;
 
@@ -47,6 +42,7 @@ public static class DependencyInjection
         services.Configure<SmtpOptions>(configuration.GetSection("Smtp"));
         services.Configure<AppOptions>(configuration.GetSection("App"));
         services.Configure<PomodoroOptions>(configuration.GetSection("App:DefaultPomodoro"));
+        services.Configure<OAuthOptions>(configuration.GetSection("OAuth"));
         services.Configure<FileStorageOptions>(options => options.RootPath = storagePath);
 
         services.AddSingleton<IClock, Clock>();
@@ -57,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<IFileStorage, FileStorage>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IOAuthService, OAuthService>();
         services.AddScoped<ITaskService, TaskService>();
         services.AddScoped<IGoalService, GoalService>();
         services.AddScoped<IDashboardService, DashboardService>();

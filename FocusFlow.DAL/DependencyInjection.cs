@@ -1,10 +1,7 @@
-using FocusFlow.DAL.Data;
-using FocusFlow.DAL.Repositories;
-using FocusFlow.DAL.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
+using FocusFlow.DAL.UnitOfWork.Abstraction;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using UnitOfWorkImpl = FocusFlow.DAL.UnitOfWork.UnitOfWork;
+using UnitOfWorkImpl = FocusFlow.DAL.UnitOfWork.Implementation.UnitOfWork;
 
 namespace FocusFlow.DAL;
 
@@ -15,12 +12,17 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddDbContext<FocusFlowDbContext>(options =>
             options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+            {
+                sql.MigrationsAssembly(typeof(FocusFlowDbContext).Assembly.FullName);
+                sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+                sql.CommandTimeout(60);
+            }));
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserTokenRepository, UserTokenRepository>();
+        services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.ExternalLogin>, GenericRepository<FocusFlow.DAL.Entities.ExternalLogin>>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IGoalRepository, GoalRepository>();
         services.AddScoped<ILibraryRepository, LibraryRepository>();

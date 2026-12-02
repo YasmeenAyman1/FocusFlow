@@ -1,10 +1,3 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Exceptions;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.PL.Extensions;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.SignalR;
-
 namespace FocusFlow.PL.Hubs;
 
 [Authorize]

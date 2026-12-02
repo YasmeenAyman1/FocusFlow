@@ -7,8 +7,8 @@ The priority order used was: `Requirements.md` §0 → `Database.md`/`schema.sql
 
 ## Platform and tooling
 
-1. **.NET 8 is the target runtime.** `global.json` pins SDK `8.0.428`, and all four
-   projects target `net8.0`. This matches the version required by the assignment.
+1. **.NET 11 is the target runtime.** `global.json` pins SDK `11.0.100`, and all four
+   projects target `net11.0`. This matches the version required by the assignment.
 2. **Manual mapping and validation.** `BuildPlan.md` marks FluentValidation as
    optional. DTO mapping is done with small static mapper classes and request
    validation is done in BLL validators/services. No AutoMapper or FluentValidation

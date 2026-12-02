@@ -2,16 +2,16 @@
 
 Focus Flow is a study-productivity web app built around tasks, Pomodoro focus
 sessions, study teams, shared session rooms, a personal library and a weekly
-dashboard. It is an ASP.NET Core 8 N-tier application with a vanilla
+dashboard. It is an ASP.NET Core 11 N-tier application with a vanilla
 HTML/CSS/JavaScript front end, SQL Server, JWT authentication and SignalR.
 
 ## Stack
 
-- **Presentation (PL):** ASP.NET Core 8 MVC controllers, static files in
+- **Presentation (PL):** ASP.NET Core 11 MVC controllers, static files in
   `FocusFlow.PL/wwwroot`, SignalR hubs, JWT bearer authentication, Serilog.
 - **Business (BLL):** services, DTOs, validation, timer/ranking rules, email
   queue, background timer worker. References DAL only.
-- **Data (DAL):** EF Core 8 entities, `AppDbContext`, repositories, UnitOfWork,
+- **Data (DAL):** EF Core 11 entities, `AppDbContext`, repositories, UnitOfWork,
   SQL Server migrations. No reference to BLL or PL.
 - **Tests:** xUnit + EF Core InMemory.
 - **Database:** SQL Server, database `FocusFlowDb`.
@@ -23,7 +23,7 @@ types, and DTOs are the only contracts crossing the PL/BLL boundary.
 
 ```V
 FocusFlow.sln
-global.json                     # pins .NET SDK 8.0.428
+global.json                     # pins .NET SDK 11.0.100
 FocusFlow.DAL/                  # entities, DbContext, repositories, migrations
 FocusFlow.BLL/                  # services, DTOs, validators, background workers
 FocusFlow.PL/                   # controllers, hubs, middleware, wwwroot
@@ -35,11 +35,11 @@ README.md
 
 ## Prerequisites
 
-- .NET SDK **8.0.428** (or a compatible 8.0 SDK; `global.json` pins 8.0.428).
+- .NET SDK **11.0.100** (or a compatible 11.0 SDK; `global.json` pins 11.0.100).
 - SQL Server reachable as `localhost` with Windows authentication, or a modified
   connection string.
 - `dotnet-ef` tool if you want to create/apply migrations:
-  `dotnet tool install --global dotnet-ef --version 8.*`
+  `dotnet tool install --global dotnet-ef --version 11.*`
 
 The default connection string in `FocusFlow.PL/appsettings.json` is:
 
@@ -54,7 +54,7 @@ Server=localhost;Database=FocusFlowDb;Trusted_Connection=True;TrustServerCertifi
 dotnet build FocusFlow.sln
 
 # 2. Create/update the database (run from the repository root)
-dotnet ef database update --project FocusFlow.DAL --startup-project FocusFlow.DAL
+dotnet ef database update --project FocusFlow.DAL --startup-project FocusFlow.PL
 
 # 3. Start the web app
 dotnet run --project FocusFlow.PL --launch-profile http
@@ -170,8 +170,8 @@ implemented from `docs/API.md`. In summary:
 ### Recreate a clean database
 
 ```powershell
-dotnet ef database drop --force --project FocusFlow.DAL --startup-project FocusFlow.DAL
-dotnet ef database update --project FocusFlow.DAL --startup-project FocusFlow.DAL
+dotnet ef database drop --force --project FocusFlow.DAL --startup-project FocusFlow.PL
+dotnet ef database update --project FocusFlow.DAL --startup-project FocusFlow.PL
 ```
 
 ## Security notes

@@ -23,8 +23,8 @@ Dependency rule: **PL → BLL → DAL**. PL never touches DAL or DbContext. BLL 
 
 | Concern | Choice |
 |---|---|
-| Runtime | .NET 8, ASP.NET Core Web API (controllers) |
-| ORM | EF Core 8 + SQL Server provider, code-first, migrations (must match `Database.md`) |
+| Runtime | .NET 11, ASP.NET Core Web API (controllers) |
+| ORM | EF Core 11 + SQL Server provider, code-first, migrations (must match `Database.md`) |
 | Auth | JWT bearer (access token, 7 days) stored in `localStorage`; password hashing with `PasswordHasher<User>` (PBKDF2) |
 | Real time | SignalR (`SessionHub`, `TeamHub`) |
 | Email | MailKit over SMTP, settings in `appsettings.json` (dev: smtp4dev or Mailtrap) |

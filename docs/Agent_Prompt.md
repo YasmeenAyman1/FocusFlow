@@ -21,7 +21,7 @@ If two files seem to conflict, use this priority: `Requirements.md` §0 > `Datab
 ## 2. What to build
 A web app where students manage tasks with priorities and due dates, run solo focus sessions (Pomodoro or normal clock), track daily/weekly task goals on a dashboard chart, and study in teams with shared live sessions, personal and shared task boxes, chat, notifications (in-app and email), a cumulative leaderboard, a personal file library, and a profile.
 
-- Back end: ASP.NET Core 8 Web API, **N-tier DAL → BLL → PL** (strict dependency rule), EF Core + SQL Server, JWT auth, SignalR, MailKit.
+- Back end: ASP.NET Core 11 Web API, **N-tier DAL → BLL → PL** (strict dependency rule), EF Core + SQL Server, JWT auth, SignalR, MailKit.
 - Front end: plain HTML, CSS, JavaScript (ES modules) in `FocusFlow.PL/wwwroot`, Chart.js from a CDN, SignalR JS client. No front-end framework.
 - Database must match `schema.sql` exactly (create EF entities and migrations to produce the same tables, constraints, and indexes).
 

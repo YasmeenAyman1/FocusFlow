@@ -1,5 +1,3 @@
-using FocusFlow.BLL.Exceptions;
-
 namespace FocusFlow.PL.Middleware;
 
 public class ExceptionHandlingMiddleware
@@ -57,7 +55,7 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(new
             {
                 error = "bad_request",
-                message = ex.Message
+                message = $":( {ex.Message}"
             });
         }
         catch (Exception ex)
@@ -74,7 +72,7 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(new
             {
                 error = "server_error",
-                message = "Something went wrong. Please try again."
+                message = ":( Something went wrong. Please try again."
             });
         }
     }

@@ -1,6 +1,4 @@
 using System.Net.Mail;
-using FocusFlow.BLL.Exceptions;
-using FocusFlow.DAL.Entities;
 
 namespace FocusFlow.BLL.Validators;
 

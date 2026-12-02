@@ -37,3 +37,18 @@ public class FileStorageOptions
 {
     public string RootPath { get; set; } = string.Empty;
 }
+
+public class OAuthOptions
+{
+    public string AfterLoginUrl { get; set; } = "http://localhost:5080/oauth-callback.html";
+    public OAuthProviderOptions Google { get; set; } = new();
+    public OAuthProviderOptions LinkedIn { get; set; } = new();
+}
+
+public class OAuthProviderOptions
+{
+    public bool Enabled { get; set; } = true;
+    public string ClientId { get; set; } = string.Empty;
+    public string ClientSecret { get; set; } = string.Empty;
+    public string RedirectUri { get; set; } = string.Empty;
+}

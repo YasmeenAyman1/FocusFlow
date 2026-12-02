@@ -1,9 +1,3 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 namespace FocusFlow.BLL.BackgroundServices;
 
 public class EmailBackgroundService : BackgroundService
@@ -33,7 +27,7 @@ public class EmailBackgroundService : BackgroundService
             {
                 break;
             }
-            catch (Exception ex)
+            catch (System.Exception ex)
             {
                 _logger.LogError(ex, "Failed to send email to {Recipient}", job.To);
             }

@@ -1,10 +1,3 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.PL.Extensions;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
-
 namespace FocusFlow.PL.Controllers;
 
 [ApiController]
@@ -13,10 +6,12 @@ namespace FocusFlow.PL.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
+    private readonly IOAuthService _oauth;
 
-    public AuthController(IAuthService auth)
+    public AuthController(IAuthService auth, IOAuthService oauth)
     {
         _auth = auth;
+        _oauth = oauth;
     }
 
     [HttpPost("signup")]
@@ -48,6 +43,43 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
         => Ok(await _auth.ResetPasswordAsync(request, cancellationToken));
+
+    [HttpGet("oauth/{provider}/start")]
+    public IActionResult StartOAuth(string provider, [FromQuery] string? returnUrl)
+    {
+        try
+        {
+            return Redirect(_oauth.BuildAuthorizationUrl(provider, returnUrl));
+        }
+        catch (AppException ex)
+        {
+            return Redirect(_oauth.BuildErrorRedirect(ex.Message));
+        }
+    }
+
+    [HttpGet("oauth/{provider}/callback")]
+    public async Task<IActionResult> OAuthCallback(
+        string provider,
+        [FromQuery] string? code,
+        [FromQuery] string? state,
+        [FromQuery] string? error,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(error))
+        {
+            return Redirect(_oauth.BuildErrorRedirect(error));
+        }
+
+        try
+        {
+            var result = await _oauth.HandleCallbackAsync(provider, code ?? string.Empty, state, cancellationToken);
+            return Redirect(result.RedirectUrl);
+        }
+        catch (AppException ex)
+        {
+            return Redirect(_oauth.BuildErrorRedirect(ex.Message));
+        }
+    }
 
     [Authorize]
     [HttpPost("change-password")]

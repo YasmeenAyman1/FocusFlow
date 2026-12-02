@@ -1,9 +1,3 @@
-using FocusFlow.BLL.DTOs;
-using FocusFlow.BLL.Interfaces;
-using FocusFlow.PL.Extensions;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-
 namespace FocusFlow.PL.Controllers;
 
 [ApiController]

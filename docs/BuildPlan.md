@@ -3,7 +3,7 @@
 Build in this order. Finish and run each phase before starting the next. Tick items in this file as you go (change `[ ]` to `[x]`).
 
 ## Phase 0 — Setup
-- [x] Create solution `FocusFlow.sln` with projects `FocusFlow.DAL`, `FocusFlow.BLL`, `FocusFlow.PL` (net8.0) and references PL→BLL→DAL.
+- [x] Create solution `FocusFlow.sln` with projects `FocusFlow.DAL`, `FocusFlow.BLL`, `FocusFlow.PL` (net11.0) and references PL→BLL→DAL.
 - [x] Add NuGet packages: EF Core SqlServer + Tools + Design, Microsoft.AspNetCore.Authentication.JwtBearer, MailKit, FluentValidation (optional), Serilog.AspNetCore, xunit (test project `FocusFlow.Tests`).
 - [x] `.gitignore`, `README` run instructions, `appsettings.json` with all keys from `Arch.md` §4.8 (secrets via user-secrets).
 

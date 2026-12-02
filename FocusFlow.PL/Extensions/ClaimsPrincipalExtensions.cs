@@ -1,6 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using FocusFlow.BLL.Exceptions;
 
 namespace FocusFlow.PL.Extensions;
 
