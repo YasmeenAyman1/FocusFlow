@@ -23,7 +23,11 @@ public class UnitOfWork : IUnitOfWork
         IGenericRepository<Entities.TeamMember> teamMembers,
         IGenericRepository<Entities.TeamInvitation> teamInvitations,
         IGenericRepository<Entities.TeamMessage> teamMessages,
-        IGenericRepository<Entities.TeamTask> teamTasks)
+        IGenericRepository<Entities.TeamTask> teamTasks,
+        IGenericRepository<Entities.AuditLog> auditLogs,
+        IGenericRepository<Entities.EmailLog> emailLogs,
+        IGenericRepository<Entities.AuthEvent> authEvents,
+        IGenericRepository<Entities.Report> reports)
     {
         _context = context;
         Users = users;
@@ -41,6 +45,10 @@ public class UnitOfWork : IUnitOfWork
         TeamInvitations = teamInvitations;
         TeamMessages = teamMessages;
         TeamTasks = teamTasks;
+        AuditLogs = auditLogs;
+        EmailLogs = emailLogs;
+        AuthEvents = authEvents;
+        Reports = reports;
     }
 
     public IUserRepository Users { get; }
@@ -58,6 +66,10 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<Entities.TeamInvitation> TeamInvitations { get; }
     public IGenericRepository<Entities.TeamMessage> TeamMessages { get; }
     public IGenericRepository<Entities.TeamTask> TeamTasks { get; }
+    public IGenericRepository<Entities.AuditLog> AuditLogs { get; }
+    public IGenericRepository<Entities.EmailLog> EmailLogs { get; }
+    public IGenericRepository<Entities.AuthEvent> AuthEvents { get; }
+    public IGenericRepository<Entities.Report> Reports { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         => _context.SaveChangesAsync(cancellationToken);

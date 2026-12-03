@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.Configure<AppOptions>(configuration.GetSection("App"));
         services.Configure<PomodoroOptions>(configuration.GetSection("App:DefaultPomodoro"));
         services.Configure<OAuthOptions>(configuration.GetSection("OAuth"));
+        services.Configure<AdminOptions>(configuration.GetSection("Admin"));
         services.Configure<FileStorageOptions>(options => options.RootPath = storagePath);
 
         services.AddSingleton<IClock, Clock>();
@@ -62,6 +63,8 @@ public static class DependencyInjection
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<ILibraryService, LibraryService>();
         services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+        services.AddScoped<IAdminUserService, AdminUserService>();
 
         services.AddHostedService<EmailBackgroundService>();
         services.AddHostedService<SessionTimerBackgroundService>();

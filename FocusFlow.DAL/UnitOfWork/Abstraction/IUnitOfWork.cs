@@ -17,6 +17,10 @@ public interface IUnitOfWork
     IGenericRepository<Entities.TeamInvitation> TeamInvitations { get; }
     IGenericRepository<Entities.TeamMessage> TeamMessages { get; }
     IGenericRepository<Entities.TeamTask> TeamTasks { get; }
+    IGenericRepository<Entities.AuditLog> AuditLogs { get; }
+    IGenericRepository<Entities.EmailLog> EmailLogs { get; }
+    IGenericRepository<Entities.AuthEvent> AuthEvents { get; }
+    IGenericRepository<Entities.Report> Reports { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

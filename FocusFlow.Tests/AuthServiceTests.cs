@@ -61,4 +61,50 @@ public class AuthServiceTests
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
             CreateService(db).LoginAsync(new LoginRequest("alice@example.com", "WrongPassword1")));
     }
+
+    [Fact]
+    public async Task Login_RecordsLastLoginTimestamp()
+    {
+        using var db = new TestDatabase();
+        var user = AddUser(db, "alice@example.com", verified: true);
+
+        await CreateService(db).LoginAsync(new LoginRequest("alice@example.com", "Password123"));
+
+        var stored = db.Context.Users.Single(u => u.UserId == user.UserId);
+        Assert.Equal(Start, stored.LastLoginAt);
+        Assert.Equal(Start, stored.LastActiveAt);
+    }
+
+    [Fact]
+    public async Task VerifyEmail_RecordsVerificationTimestamp()
+    {
+        using var db = new TestDatabase();
+        var user = AddUser(db, "alice@example.com", verified: false);
+        var clock = new FixedClock(Start);
+        var tokens = new TokenService();
+        var raw = tokens.CreateSecureToken();
+        db.Context.UserTokens.Add(new UserToken
+        {
+            UserId = user.UserId,
+            TokenHash = tokens.HashToken(raw),
+            TokenType = TokenType.Verify,
+            ExpiresAt = Start.AddHours(1),
+            IsUsed = false
+        });
+        await db.Context.SaveChangesAsync();
+
+        var service = new AuthService(
+            db.CreateUnitOfWork(),
+            clock,
+            tokens,
+            new JwtTokenService(TestOptions.Jwt()),
+            new NoopEmailQueue(),
+            TestOptions.App());
+
+        await service.VerifyEmailAsync(new VerifyEmailRequest(raw));
+
+        var stored = db.Context.Users.Single(u => u.UserId == user.UserId);
+        Assert.True(stored.EmailVerified);
+        Assert.Equal(Start, stored.EmailVerifiedAt);
+    }
 }

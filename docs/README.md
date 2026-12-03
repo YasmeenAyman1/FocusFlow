@@ -1,6 +1,6 @@
 # Focus Flow — project specification pack
 
-Focus Flow is a gamified study web app: tasks with priorities, solo Pomodoro/normal focus sessions, daily/weekly goals, team study sessions with shared boxes, chat and a cumulative leaderboard, a file library, and a profile.
+Focus Flow is a gamified study web app: tasks with priorities, solo Pomodoro/normal focus sessions, daily/weekly goals, team study sessions with shared boxes, chat and a cumulative leaderboard, a file library, a profile, and a role-based admin area (users, moderation, analytics and audit).
 
 Stack: HTML/CSS/JavaScript front end, ASP.NET Core Web API (DAL / BLL / PL), SQL Server, SignalR.
 
@@ -22,3 +22,6 @@ README → Requirements → Arch → Database (+ schema.sql) → API → Design 
 
 ## How to use with an AI agent
 Put all files in the repository root, open the agent, paste the content of `Agent_Prompt.md`.
+
+## Admin bootstrap
+Set `Admin:Email`, `Admin:Password` and `Admin:TimeZone` through environment variables or `dotnet user-secrets` (for example `Admin__Email` and `Admin__Password`). On startup `AdminSeeder` creates or repairs that account as an active, verified admin. Leave the values empty to skip seeding. Never commit real credentials: `appsettings.json` ships them empty.

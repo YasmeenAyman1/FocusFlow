@@ -109,6 +109,7 @@ public class OAuthService : IOAuthService
                     FullName = profile.FullName,
                     Email = profile.Email,
                     EmailVerified = true,
+                    EmailVerifiedAt = _clock.UtcNow,
                     EmailNotificationsEnabled = true,
                     CreatedAt = _clock.UtcNow
                 };
@@ -119,6 +120,7 @@ public class OAuthService : IOAuthService
             else if (!user.EmailVerified)
             {
                 user.EmailVerified = true;
+                user.EmailVerifiedAt = _clock.UtcNow;
             }
 
             await _uow.ExternalLogins.AddAsync(new ExternalLogin
@@ -131,8 +133,12 @@ public class OAuthService : IOAuthService
             await _uow.SaveChangesAsync(cancellationToken);
         }
 
+        user.LastLoginAt = _clock.UtcNow;
+        user.LastActiveAt = _clock.UtcNow;
+        await _uow.SaveChangesAsync(cancellationToken);
+
         var auth = new AuthResponse(
-            _jwt.CreateAccessToken(user.UserId, user.Email, user.FullName),
+            _jwt.CreateAccessToken(user.UserId, user.Email, user.FullName, user.Role.ToString()),
             ProfileMapper.ToUserDto(user));
 
         return new OAuthCallbackResult(auth, BuildSuccessRedirect(auth, payload.ReturnUrl));

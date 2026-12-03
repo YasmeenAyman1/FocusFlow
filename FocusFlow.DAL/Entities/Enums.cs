@@ -74,5 +74,29 @@ public enum NotificationType
     SessionStarted,
     JoinRequest,
     RequestAccepted,
-    RequestRejected
+    RequestRejected,
+    Announcement
+}
+
+public enum UserRole
+{
+    User,
+    Admin
+}
+
+public enum AuthEventType
+{
+    LoginSuccess,
+    LoginFailed,
+    PasswordResetRequested,
+    PasswordResetCompleted,
+    OAuthSuccess,
+    OAuthFailure
+}
+
+public enum ReportStatus
+{
+    Open,
+    Resolved,
+    Dismissed
 }

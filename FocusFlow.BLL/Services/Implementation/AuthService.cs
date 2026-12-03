@@ -107,6 +107,7 @@ public class AuthService : IAuthService
 
             token.IsUsed = true;
             token.User.EmailVerified = true;
+            token.User.EmailVerifiedAt = _clock.UtcNow;
             await _uow.SaveChangesAsync(cancellationToken);
         }
         catch (FocusFlow.BLL.Exception.AppException)
@@ -193,10 +194,13 @@ public class AuthService : IAuthService
             if (verification == PasswordVerificationResult.SuccessRehashNeeded)
             {
                 user.PasswordHash = _hasher.HashPassword(user, request.Password ?? string.Empty);
-                await _uow.SaveChangesAsync(cancellationToken);
             }
 
-            var token = _jwt.CreateAccessToken(user.UserId, user.Email, user.FullName);
+            user.LastLoginAt = _clock.UtcNow;
+            user.LastActiveAt = _clock.UtcNow;
+            await _uow.SaveChangesAsync(cancellationToken);
+
+            var token = _jwt.CreateAccessToken(user.UserId, user.Email, user.FullName, user.Role.ToString());
             return new AuthResponse(token, ProfileMapper.ToUserDto(user));
         }
         catch (FocusFlow.BLL.Exception.AppException)

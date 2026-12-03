@@ -11,6 +11,11 @@
   <ItemGroup>
     <ProjectReference Include="..\FocusFlow.BLL\FocusFlow.BLL.csproj" />
     <ProjectReference Include="..\FocusFlow.DAL\FocusFlow.DAL.csproj" />
+    <ProjectReference Include="..\FocusFlow.PL\FocusFlow.PL.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>

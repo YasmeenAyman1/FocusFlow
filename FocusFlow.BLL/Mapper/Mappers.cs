@@ -48,7 +48,20 @@ public static class ProfileMapper
         user.FullName,
         user.Email,
         ApiUrls.Avatar(user.UserId, user.ProfileImage),
-        user.EmailVerified);
+        user.EmailVerified,
+        user.Role.ToString());
+
+    public static AdminUserDto ToAdminUserDto(User user) => new(
+        user.UserId,
+        user.FullName,
+        user.Email,
+        ApiUrls.Avatar(user.UserId, user.ProfileImage),
+        user.Role.ToString(),
+        user.IsActive,
+        user.EmailVerified,
+        user.CreatedAt,
+        user.LastLoginAt,
+        user.LastActiveAt);
 }
 
 public static class NotificationMapper

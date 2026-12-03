@@ -69,7 +69,7 @@ public class JwtTokenService : IJwtTokenService
     /// <summary>
     /// Builds a signed JWT access token for the user.
     /// </summary>
-    public string CreateAccessToken(int userId, string email, string fullName)
+    public string CreateAccessToken(int userId, string email, string fullName, string role)
     {
         try
         {
@@ -80,6 +80,7 @@ public class JwtTokenService : IJwtTokenService
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, email),
                 new Claim(JwtRegisteredClaimNames.Name, fullName),
+                new Claim(ClaimTypes.Role, role),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             };
 

@@ -21,6 +21,10 @@ public class FocusFlowDbContext : DbContext
     public DbSet<SessionParticipant> SessionParticipants => Set<SessionParticipant>();
     public DbSet<SessionTask> SessionTasks => Set<SessionTask>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
+    public DbSet<AuthEvent> AuthEvents => Set<AuthEvent>();
+    public DbSet<Report> Reports => Set<Report>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

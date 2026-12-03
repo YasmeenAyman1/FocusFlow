@@ -134,6 +134,18 @@ NOT: notification (in app and email) when a session starts; owner notified of jo
 - FR-NOT-02 Email on session start to every team member except the starter.
 - FR-NOT-03 Mark notifications read; turn off email notifications.
 
+### ADMIN
+- FR-ADMIN-01 Accounts have a role: `User` or `Admin`. Self-registration and OAuth always create `User`.
+- FR-ADMIN-02 Only an active admin may promote another account; the target must be active and email-verified.
+- FR-ADMIN-03 Any admin may be demoted, including themselves, only while at least one other active admin remains. Suspended admins do not count.
+- FR-ADMIN-04 An admin cannot suspend or delete themselves, nor the last remaining active admin.
+- FR-ADMIN-05 Role is read from the database on every authenticated request so promotions and demotions apply immediately.
+- FR-ADMIN-06 Every role change is written to `AuditLogs` in the same transaction as the change.
+- FR-ADMIN-07 Suspended accounts are rejected with HTTP 403 `account_suspended` on every authenticated request.
+- FR-ADMIN-08 The initial admin is seeded from `Admin:Email` / `Admin:Password`; no credentials are hardcoded or committed.
+- FR-ADMIN-09 Admin DTOs never expose password hashes, tokens, task titles, message bodies or library file paths.
+- FR-ADMIN-10 Admins may act only through server-enforced authorization; the UI guard is cosmetic.
+
 ## 3. Non-functional requirements
 
 - NFR-SEC-01 HTTPS everywhere. NFR-SEC-02 Salted slow password hash. NFR-SEC-03 JWT auth, authorize every action on the server. NFR-SEC-04 No access to other users' tasks, library items, personal session box. NFR-SEC-05 Single-use, expiring verify/reset links. NFR-SEC-06 Input validation/sanitization, parameterized queries.
@@ -143,4 +155,4 @@ NOT: notification (in app and email) when a session starts; owner notified of jo
 - NFR-MNT-01 Strict N-tier: PL → BLL → DAL only. NFR-MNT-02 Repository pattern in DAL.
 
 ## 4. Out of scope (v1)
-Voice chat, native mobile apps, collaborative editing of library files, payments, admin panel.
+Voice chat, native mobile apps, collaborative editing of library files, payments.

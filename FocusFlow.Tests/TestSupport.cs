@@ -46,7 +46,11 @@ internal sealed class TestDatabase : IDisposable
         new GenericRepository<TeamMember>(Context),
         new GenericRepository<TeamInvitation>(Context),
         new GenericRepository<TeamMessage>(Context),
-        new GenericRepository<TeamTask>(Context)));
+        new GenericRepository<TeamTask>(Context),
+        new GenericRepository<AuditLog>(Context),
+        new GenericRepository<EmailLog>(Context),
+        new GenericRepository<AuthEvent>(Context),
+        new GenericRepository<Report>(Context)));
 
     public void Dispose() => Context.Dispose();
 }
@@ -79,6 +83,10 @@ internal sealed class TestUnitOfWork : IUnitOfWork
     public IGenericRepository<TeamInvitation> TeamInvitations => _inner.TeamInvitations;
     public IGenericRepository<TeamMessage> TeamMessages => _inner.TeamMessages;
     public IGenericRepository<TeamTask> TeamTasks => _inner.TeamTasks;
+    public IGenericRepository<AuditLog> AuditLogs => _inner.AuditLogs;
+    public IGenericRepository<EmailLog> EmailLogs => _inner.EmailLogs;
+    public IGenericRepository<AuthEvent> AuthEvents => _inner.AuthEvents;
+    public IGenericRepository<Report> Reports => _inner.Reports;
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         => _inner.SaveChangesAsync(cancellationToken);

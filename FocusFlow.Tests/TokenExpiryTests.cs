@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
@@ -50,7 +51,7 @@ public class TokenExpiryTests
     {
         var options = TestOptions.Jwt(expiryDays: 7);
         var before = DateTime.UtcNow;
-        var token = new JwtTokenService(options).CreateAccessToken(7, "alice@example.com", "Alice");
+        var token = new JwtTokenService(options).CreateAccessToken(7, "alice@example.com", "Alice", "User");
 
         var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
         var principal = handler.ValidateToken(token, ValidationParameters(options), out var validated);
@@ -58,6 +59,7 @@ public class TokenExpiryTests
         Assert.Equal("7", principal.FindFirst("sub")?.Value);
         Assert.Equal("alice@example.com", principal.FindFirst("email")?.Value);
         Assert.Equal("Alice", principal.FindFirst("name")?.Value);
+        Assert.Equal("User", principal.FindFirst(ClaimTypes.Role)?.Value);
 
         var jwt = Assert.IsType<JwtSecurityToken>(validated);
         Assert.True(jwt.ValidTo >= before.AddDays(7).AddMinutes(-1));

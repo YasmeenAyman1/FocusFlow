@@ -5,7 +5,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     public void Configure(EntityTypeBuilder<Notification> builder)
     {
         builder.ToTable("Notifications", table => table.HasCheckConstraint("CK_Notifications_NotifType",
-            "[NotifType] IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected')"));
+            "[NotifType] IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected','Announcement')"));
         builder.HasKey(n => n.NotificationId);
         builder.Property(n => n.NotifType).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(n => n.Message).HasMaxLength(300).IsRequired();

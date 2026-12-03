@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201235426_AddExternalLogins";
+    public override string LastMigrationId => "20261203030221_AddAdminDashboard";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,165 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("FocusFlow.DAL.Entities.AuditLog", b =>
+            {
+                var auditLogId = b.Property<int>("AuditLogId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(auditLogId);
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("AdminEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<int?>("AdminUserId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("TargetId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("AuditLogId");
+
+                b.HasIndex("Action")
+                    .HasDatabaseName("IX_AuditLogs_Action");
+
+                b.HasIndex("AdminUserId")
+                    .HasDatabaseName("IX_AuditLogs_Admin");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_AuditLogs_CreatedAt");
+
+                b.HasIndex("TargetType", "TargetId")
+                    .HasDatabaseName("IX_AuditLogs_Target");
+
+                b.ToTable("AuditLogs");
+            });
+
+        modelBuilder.Entity("FocusFlow.DAL.Entities.AuthEvent", b =>
+            {
+                var authEventId = b.Property<int>("AuthEventId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(authEventId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<int?>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("AuthEventId");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_AuthEvents_CreatedAt");
+
+                b.HasIndex("EventType")
+                    .HasDatabaseName("IX_AuthEvents_EventType");
+
+                b.HasIndex("Provider")
+                    .HasDatabaseName("IX_AuthEvents_Provider");
+
+                b.ToTable("AuthEvents", t =>
+                    {
+                        t.HasCheckConstraint("CK_AuthEvents_EventType", "[EventType] IN ('LoginSuccess','LoginFailed','PasswordResetRequested','PasswordResetCompleted','OAuthSuccess','OAuthFailure')");
+                    });
+            });
+
+        modelBuilder.Entity("FocusFlow.DAL.Entities.EmailLog", b =>
+            {
+                var emailLogId = b.Property<int>("EmailLogId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(emailLogId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValueSql("'Sent'");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ToEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("EmailLogId");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_EmailLogs_CreatedAt");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("IX_EmailLogs_Status");
+
+                b.ToTable("EmailLogs", t =>
+                    {
+                        t.HasCheckConstraint("CK_EmailLogs_Status", "[Status] IN ('Sent','Failed')");
+                    });
+            });
 
         modelBuilder.Entity("FocusFlow.DAL.Entities.ExternalLogin", b =>
             {
@@ -289,7 +448,74 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Notifications", t =>
                     {
-                        t.HasCheckConstraint("CK_Notifications_NotifType", "[NotifType] IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected')");
+                        t.HasCheckConstraint("CK_Notifications_NotifType", "[NotifType] IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected','Announcement')");
+                    });
+            });
+
+        modelBuilder.Entity("FocusFlow.DAL.Entities.Report", b =>
+            {
+                var reportId = b.Property<int>("ReportId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(reportId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("ReporterId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ResolutionNote")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<DateTime?>("ResolvedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ResolvedByUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)")
+                    .HasDefaultValueSql("'Open'");
+
+                b.Property<int>("TargetId")
+                    .HasColumnType("int");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.HasKey("ReportId");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_Reports_CreatedAt");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("IX_Reports_Status");
+
+                b.HasIndex("TargetType", "TargetId")
+                    .HasDatabaseName("IX_Reports_Target");
+
+                b.ToTable("Reports", t =>
+                    {
+                        t.HasCheckConstraint("CK_Reports_Status", "[Status] IN ('Open','Resolved','Dismissed')");
                     });
             });
 
@@ -663,10 +889,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bit")
                     .HasDefaultValue(false);
 
+                b.Property<DateTime?>("EmailVerifiedAt")
+                    .HasColumnType("datetime2");
+
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<DateTime?>("LastActiveAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("LastLoginAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
@@ -677,12 +917,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasDefaultValueSql("'User'");
+
                 b.HasKey("UserId");
 
                 b.HasAlternateKey("Email")
                     .HasName("UQ_Users_Email");
 
-                b.ToTable("Users");
+                b.HasIndex("IsActive")
+                    .HasDatabaseName("IX_Users_IsActive");
+
+                b.HasIndex("Role")
+                    .HasDatabaseName("IX_Users_Role");
+
+                b.ToTable("Users", t =>
+                    {
+                        t.HasCheckConstraint("CK_Users_Role", "[Role] IN ('User','Admin')");
+                    });
             });
 
         modelBuilder.Entity("FocusFlow.DAL.Entities.UserToken", b =>

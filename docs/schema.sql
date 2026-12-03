@@ -7,11 +7,18 @@ CREATE TABLE Users (
     Email           NVARCHAR(256)  NOT NULL,
     PasswordHash    NVARCHAR(512)  NOT NULL,
     EmailVerified   BIT            NOT NULL DEFAULT 0,
+    EmailVerifiedAt DATETIME2      NULL,
+    Role            NVARCHAR(10)   NOT NULL DEFAULT 'User' CHECK (Role IN ('User','Admin')),
+    IsActive        BIT            NOT NULL DEFAULT 1,
+    LastLoginAt     DATETIME2      NULL,
+    LastActiveAt    DATETIME2      NULL,
     ProfileImage    NVARCHAR(500)  NULL,
     EmailNotificationsEnabled BIT  NOT NULL DEFAULT 1,
     CreatedAt       DATETIME2      NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT UQ_Users_Email UNIQUE (Email)
 );
+CREATE INDEX IX_Users_Role ON Users(Role);
+CREATE INDEX IX_Users_IsActive ON Users(IsActive);
 
 CREATE TABLE UserTokens (
     TokenId     INT IDENTITY(1,1) PRIMARY KEY,
@@ -151,7 +158,7 @@ CREATE TABLE SessionTasks (
 CREATE TABLE Notifications (
     NotificationId INT IDENTITY(1,1) PRIMARY KEY,
     UserId         INT NOT NULL REFERENCES Users(UserId) ON DELETE CASCADE,
-    NotifType      NVARCHAR(20) NOT NULL CHECK (NotifType IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected')),
+    NotifType      NVARCHAR(20) NOT NULL CHECK (NotifType IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected','Announcement')),
     Message        NVARCHAR(300) NOT NULL,
     ReferenceId    INT NULL,          -- SessionId or TeamId depending on NotifType
     IsRead         BIT NOT NULL DEFAULT 0,
@@ -159,3 +166,62 @@ CREATE TABLE Notifications (
     CreatedAt      DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
 );
 CREATE INDEX IX_Notifications_User ON Notifications(UserId, IsRead);
+
+-- Admin dashboard / observability -------------------------------------------------
+
+CREATE TABLE AuditLogs (
+    AuditLogId  INT IDENTITY(1,1) PRIMARY KEY,
+    AdminUserId INT NULL,                 -- nullable snapshot, no FK so logs survive account deletion
+    AdminEmail  NVARCHAR(256) NOT NULL,
+    Action      NVARCHAR(100) NOT NULL,   -- e.g. user.promote, user.demote, user.suspend
+    TargetType  NVARCHAR(50)  NOT NULL,
+    TargetId    NVARCHAR(100) NULL,
+    Details     NVARCHAR(2000) NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_AuditLogs_CreatedAt ON AuditLogs(CreatedAt);
+CREATE INDEX IX_AuditLogs_Admin ON AuditLogs(AdminUserId);
+CREATE INDEX IX_AuditLogs_Action ON AuditLogs(Action);
+CREATE INDEX IX_AuditLogs_Target ON AuditLogs(TargetType, TargetId);
+
+CREATE TABLE EmailLogs (
+    EmailLogId INT IDENTITY(1,1) PRIMARY KEY,
+    ToEmail    NVARCHAR(256) NOT NULL,
+    Subject    NVARCHAR(300) NOT NULL,
+    Type       NVARCHAR(50)  NOT NULL,   -- Verification, PasswordReset, SessionStarted, ...
+    Status     NVARCHAR(20)  NOT NULL DEFAULT 'Sent' CHECK (Status IN ('Sent','Failed')),
+    Error      NVARCHAR(2000) NULL,
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_EmailLogs_CreatedAt ON EmailLogs(CreatedAt);
+CREATE INDEX IX_EmailLogs_Status ON EmailLogs(Status);
+
+CREATE TABLE AuthEvents (
+    AuthEventId INT IDENTITY(1,1) PRIMARY KEY,
+    UserId      INT NULL,                 -- nullable snapshot, no FK so events survive account deletion
+    Email       NVARCHAR(256) NULL,
+    EventType   NVARCHAR(32) NOT NULL CHECK (EventType IN ('LoginSuccess','LoginFailed','PasswordResetRequested','PasswordResetCompleted','OAuthSuccess','OAuthFailure')),
+    Provider    NVARCHAR(32) NULL,
+    IpAddress   NVARCHAR(64) NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_AuthEvents_CreatedAt ON AuthEvents(CreatedAt);
+CREATE INDEX IX_AuthEvents_EventType ON AuthEvents(EventType);
+CREATE INDEX IX_AuthEvents_Provider ON AuthEvents(Provider);
+
+CREATE TABLE Reports (
+    ReportId         INT IDENTITY(1,1) PRIMARY KEY,
+    ReporterId       INT NOT NULL,         -- snapshot, no FK so reports survive account deletion
+    TargetType       NVARCHAR(32) NOT NULL,
+    TargetId         INT NOT NULL,
+    Reason           NVARCHAR(200) NOT NULL,
+    Details          NVARCHAR(2000) NULL,
+    Status           NVARCHAR(16) NOT NULL DEFAULT 'Open' CHECK (Status IN ('Open','Resolved','Dismissed')),
+    ResolutionNote   NVARCHAR(2000) NULL,
+    ResolvedByUserId INT NULL,
+    CreatedAt        DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    ResolvedAt       DATETIME2 NULL
+);
+CREATE INDEX IX_Reports_Status ON Reports(Status);
+CREATE INDEX IX_Reports_CreatedAt ON Reports(CreatedAt);
+CREATE INDEX IX_Reports_Target ON Reports(TargetType, TargetId);

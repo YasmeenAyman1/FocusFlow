@@ -45,6 +45,13 @@ public class OAuthOptions
     public OAuthProviderOptions LinkedIn { get; set; } = new();
 }
 
+public class AdminOptions
+{
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string TimeZone { get; set; } = "Africa/Cairo";
+}
+
 public class OAuthProviderOptions
 {
     public bool Enabled { get; set; } = true;

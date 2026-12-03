@@ -3,11 +3,11 @@
 Engine: **SQL Server**. Database name: `FocusFlowDb`. Access: EF Core in the DAL (code-first entities must match this schema exactly; or run `schema.sql` and scaffold).
 Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This file is the relational mapping of that ERD.
 
-## 1. Tables (14)
+## 1. Tables (18)
 
 | Table | Purpose | Key | Foreign keys |
 |---|---|---|---|
-| Users | Accounts | UserId | none |
+| Users | Accounts, role and activity metadata | UserId | none |
 | UserTokens | Email verification and password reset tokens | TokenId | UserId |
 | Tasks | Personal tasks | TaskId | UserId |
 | Goals | Daily / weekly goal (number of tasks), one row per type per user | GoalId | UserId |
@@ -21,6 +21,10 @@ Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This f
 | SessionParticipants | Who joined a session, result of the session | ParticipantId | SessionId, UserId |
 | SessionTasks | Tasks in a participant box (M:N `works_on`) | (ParticipantId, TaskId) | ParticipantId, TaskId |
 | Notifications | In-app notifications (and email flag) | NotificationId | UserId |
+| AuditLogs | Every admin action (read-only history) | AuditLogId | none (snapshot ids) |
+| EmailLogs | Delivery outcome of every outbound email | EmailLogId | none |
+| AuthEvents | Login, reset and OAuth security events | AuthEventId | none (nullable snapshot id) |
+| Reports | Content reports for moderation | ReportId | none (snapshot ids) |
 
 ## 2. Relationships
 
@@ -29,6 +33,7 @@ Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This f
 - Teams 1—N TeamInvitations, TeamTasks, TeamMessages, FocusSessions.
 - FocusSessions 1—N SessionParticipants.
 - SessionParticipants M—N Tasks through SessionTasks.
+- AuditLogs, EmailLogs, AuthEvents and Reports keep **snapshot ids/emails and no foreign keys** so history survives account deletion.
 
 ## 3. Business rules enforced in data
 
@@ -40,14 +45,21 @@ Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This f
 6. Exactly one Goals row per (user, type).
 7. `Teams.OwnerId` must always have a TeamMembers row with `Role = 'Owner'` (enforced in BLL).
 8. A **solo** session creates exactly one SessionParticipants row for the starter. Team sessions create a row when each member enters.
+9. `Users.Role` is `User` or `Admin`; self-registration and OAuth always insert `User`.
+10. `Users.IsActive = 0` means suspended. The server rejects every authenticated request from a suspended account.
+11. Only an active admin may promote. The target must be active and email-verified.
+12. At least one **active** admin must remain after any demotion; suspended admins do not count.
+13. Every role change inserts an AuditLogs row in the same transaction.
 
 ## 4. Rules the BLL must implement on writes
 
 | Event | Data changes |
 |---|---|
-| Sign up | Insert Users (EmailVerified=0), insert UserTokens (Verify, 24h). |
-| Verify email | Mark token used, set EmailVerified=1. |
+| Sign up | Insert Users (EmailVerified=0, Role=User, IsActive=1), insert UserTokens (Verify, 24h). |
+| Verify email | Mark token used, set EmailVerified=1 and EmailVerifiedAt=now. |
 | Forgot / reset password | Insert UserTokens (Reset, 1h). On reset update PasswordHash, mark token used. |
+| Login | Set LastLoginAt and LastActiveAt; write AuthEvent (Success/Failed). |
+| OAuth create/link | Insert Users/ExternalLogins (EmailVerified=1, EmailVerifiedAt=now when first verified), Role=User. |
 | Tick a task in a session | Set SessionTasks.IsChecked/CheckedAt and Tasks.IsDone/CompletedAt (untick reverses both). |
 | Create team | Insert Teams (random JoinToken, AccessMode default Closed) and TeamMembers(Owner). |
 | Join via Open link | Insert TeamMembers(Member). |
@@ -58,7 +70,9 @@ Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This f
 | Leave session | Set LeftAt. If leaver is HostUserId, set HostUserId to the earliest-joined participant still present (LeftAt NULL). |
 | Close session (Owner or Acting Host) | Status=Closed, EndedAt. For each participant: `TasksCompleted = count(SessionTasks where IsChecked)`; compute `SessionRank` with competition ranking (equal counts share a rank, next rank skips); `TeamMembers.TotalCompleted += TasksCompleted`. All in one transaction. |
 | Leave team | Delete TeamMembers row. If leaver is Owner: transfer ownership to the earliest `JoinedAt` remaining member (update Teams.OwnerId and both Roles); if none remain, delete the team. |
-| Delete account | In one transaction and this order: SessionTasks and SessionParticipants of the user, TeamMessages by user, TeamInvitations by user, handle owned teams (transfer or delete), TeamMembers, Notifications, LibraryItems (also delete files from disk), Goals, UserTokens, Tasks, then Users. |
+| Promote / demote | Update Users.Role and insert AuditLogs inside one transaction. Demotion is rejected with `last_admin` when no other active admin remains. |
+| Suspend / activate | Update Users.IsActive and insert AuditLogs inside one transaction. An admin cannot suspend themselves or the last active admin. |
+| Delete account | In one transaction and this order: SessionTasks and SessionParticipants of the user, TeamMessages by user, TeamInvitations by user, handle owned teams (transfer or delete), TeamMembers, Notifications, LibraryItems (also delete files from disk), Goals, UserTokens, Tasks, then Users. Admin actions that reference the account keep their AuditLogs snapshot. |
 
 ## 5. Derived data (no extra tables)
 
@@ -67,10 +81,11 @@ Source ERD: `focusflow_erd.drawio` / `focusflow_erd.png` (Chen notation). This f
 - **Cumulative leaderboard**: `TeamMembers ORDER BY TotalCompleted DESC`, rank computed with `DENSE_RANK`-style competition ranking in the BLL (equal totals share rank).
 - **Last session winner**: participant with max `TasksCompleted` in the most recent Closed session of the team.
 - **Progress per team (dashboard column chart)**: `TeamMembers.TotalCompleted` of the user for each team.
+- **Analytics** (see `API.md` and the admin analytics spec): all timestamps are UTC; day/hour buckets use `Admin:TimeZone` (default `Africa/Cairo`); range is `[from 00:00 local, to+1 00:00 local)` converted to UTC with `AnalyticsTime.LocalMidnightToUtc` so the DST gap is handled.
 
 ## 6. Seed data
 
-None required. Optional dev seed: one verified user, five tasks across priorities, one team.
+The optional administrator is seeded from configuration (`Admin:Email`, `Admin:Password`, `Admin:TimeZone`) by `AdminSeeder`. If either credential is empty the seeder is skipped. No password is ever hardcoded in source or checked into `appsettings.json`; configure via environment variables or user-secrets. Existing data is never deleted by seeding.
 
 ## 7. Full SQL (`schema.sql`)
 
@@ -84,11 +99,18 @@ CREATE TABLE Users (
     Email           NVARCHAR(256)  NOT NULL,
     PasswordHash    NVARCHAR(512)  NOT NULL,
     EmailVerified   BIT            NOT NULL DEFAULT 0,
+    EmailVerifiedAt DATETIME2      NULL,
+    Role            NVARCHAR(10)   NOT NULL DEFAULT 'User' CHECK (Role IN ('User','Admin')),
+    IsActive        BIT            NOT NULL DEFAULT 1,
+    LastLoginAt     DATETIME2      NULL,
+    LastActiveAt    DATETIME2      NULL,
     ProfileImage    NVARCHAR(500)  NULL,
     EmailNotificationsEnabled BIT  NOT NULL DEFAULT 1,
     CreatedAt       DATETIME2      NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT UQ_Users_Email UNIQUE (Email)
 );
+CREATE INDEX IX_Users_Role ON Users(Role);
+CREATE INDEX IX_Users_IsActive ON Users(IsActive);
 
 CREATE TABLE UserTokens (
     TokenId     INT IDENTITY(1,1) PRIMARY KEY,
@@ -228,7 +250,7 @@ CREATE TABLE SessionTasks (
 CREATE TABLE Notifications (
     NotificationId INT IDENTITY(1,1) PRIMARY KEY,
     UserId         INT NOT NULL REFERENCES Users(UserId) ON DELETE CASCADE,
-    NotifType      NVARCHAR(20) NOT NULL CHECK (NotifType IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected')),
+    NotifType      NVARCHAR(20) NOT NULL CHECK (NotifType IN ('SessionStarted','JoinRequest','RequestAccepted','RequestRejected','Announcement')),
     Message        NVARCHAR(300) NOT NULL,
     ReferenceId    INT NULL,          -- SessionId or TeamId depending on NotifType
     IsRead         BIT NOT NULL DEFAULT 0,
@@ -236,4 +258,63 @@ CREATE TABLE Notifications (
     CreatedAt      DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
 );
 CREATE INDEX IX_Notifications_User ON Notifications(UserId, IsRead);
+
+-- Admin dashboard / observability -------------------------------------------------
+
+CREATE TABLE AuditLogs (
+    AuditLogId  INT IDENTITY(1,1) PRIMARY KEY,
+    AdminUserId INT NULL,                 -- nullable snapshot, no FK so logs survive account deletion
+    AdminEmail  NVARCHAR(256) NOT NULL,
+    Action      NVARCHAR(100) NOT NULL,   -- e.g. user.promote, user.demote, user.suspend
+    TargetType  NVARCHAR(50)  NOT NULL,
+    TargetId    NVARCHAR(100) NULL,
+    Details     NVARCHAR(2000) NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_AuditLogs_CreatedAt ON AuditLogs(CreatedAt);
+CREATE INDEX IX_AuditLogs_Admin ON AuditLogs(AdminUserId);
+CREATE INDEX IX_AuditLogs_Action ON AuditLogs(Action);
+CREATE INDEX IX_AuditLogs_Target ON AuditLogs(TargetType, TargetId);
+
+CREATE TABLE EmailLogs (
+    EmailLogId INT IDENTITY(1,1) PRIMARY KEY,
+    ToEmail    NVARCHAR(256) NOT NULL,
+    Subject    NVARCHAR(300) NOT NULL,
+    Type       NVARCHAR(50)  NOT NULL,   -- Verification, PasswordReset, SessionStarted, ...
+    Status     NVARCHAR(20)  NOT NULL DEFAULT 'Sent' CHECK (Status IN ('Sent','Failed')),
+    Error      NVARCHAR(2000) NULL,
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_EmailLogs_CreatedAt ON EmailLogs(CreatedAt);
+CREATE INDEX IX_EmailLogs_Status ON EmailLogs(Status);
+
+CREATE TABLE AuthEvents (
+    AuthEventId INT IDENTITY(1,1) PRIMARY KEY,
+    UserId      INT NULL,                 -- nullable snapshot, no FK so events survive account deletion
+    Email       NVARCHAR(256) NULL,
+    EventType   NVARCHAR(32) NOT NULL CHECK (EventType IN ('LoginSuccess','LoginFailed','PasswordResetRequested','PasswordResetCompleted','OAuthSuccess','OAuthFailure')),
+    Provider    NVARCHAR(32) NULL,
+    IpAddress   NVARCHAR(64) NULL,
+    CreatedAt   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+CREATE INDEX IX_AuthEvents_CreatedAt ON AuthEvents(CreatedAt);
+CREATE INDEX IX_AuthEvents_EventType ON AuthEvents(EventType);
+CREATE INDEX IX_AuthEvents_Provider ON AuthEvents(Provider);
+
+CREATE TABLE Reports (
+    ReportId         INT IDENTITY(1,1) PRIMARY KEY,
+    ReporterId       INT NOT NULL,         -- snapshot, no FK so reports survive account deletion
+    TargetType       NVARCHAR(32) NOT NULL,
+    TargetId         INT NOT NULL,
+    Reason           NVARCHAR(200) NOT NULL,
+    Details          NVARCHAR(2000) NULL,
+    Status           NVARCHAR(16) NOT NULL DEFAULT 'Open' CHECK (Status IN ('Open','Resolved','Dismissed')),
+    ResolutionNote   NVARCHAR(2000) NULL,
+    ResolvedByUserId INT NULL,
+    CreatedAt        DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    ResolvedAt       DATETIME2 NULL
+);
+CREATE INDEX IX_Reports_Status ON Reports(Status);
+CREATE INDEX IX_Reports_CreatedAt ON Reports(CreatedAt);
+CREATE INDEX IX_Reports_Target ON Reports(TargetType, TargetId);
 ```

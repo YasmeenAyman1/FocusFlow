@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using FocusFlow.BLL;
+using FocusFlow.BLL.Seed;
 using FocusFlow.PL.Json;
 using FocusFlow.PL.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -55,7 +56,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+});
 builder.Services.AddSignalR().AddJsonProtocol(options =>
 {
     options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -127,6 +131,15 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    options.AddPolicy("admin", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
 });
 
 builder.Services.Configure<FormOptions>(options =>
@@ -164,11 +177,14 @@ app.UseRouting();
 app.UseCors("App");
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<UserAccessMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<TeamHub>("/hubs/team");
 app.MapHub<SessionHub>("/hubs/session");
+
+await AdminSeeder.SeedAsync(app.Services);
 
 app.Run();
 

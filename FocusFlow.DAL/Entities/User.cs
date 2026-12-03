@@ -7,6 +7,11 @@ public class User
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public bool EmailVerified { get; set; }
+    public DateTime? EmailVerifiedAt { get; set; }
+    public UserRole Role { get; set; } = UserRole.User;
+    public bool IsActive { get; set; } = true;
+    public DateTime? LastLoginAt { get; set; }
+    public DateTime? LastActiveAt { get; set; }
     public string? ProfileImage { get; set; }
     public bool EmailNotificationsEnabled { get; set; } = true;
     public DateTime CreatedAt { get; set; }

@@ -116,3 +116,17 @@ Client → server: `EnterSession(sessionId)`, `LeaveSession(sessionId)`, `AddTas
 Server → client: `RoomState(state)` (to the caller after Enter), `ParticipantJoined(p)`, `ParticipantLeft(userId)`, `BoxChanged({userId,box})`, `SharedBoxChanged(tasks)`, `TimerState(state)`, `PhaseChanged({phase,message})`, `HostChanged(userId)`, `SessionClosed({results})`, `MessageReceived(msg)`.
 
 Rules: `AddTask/CheckTask/RemoveTask` act only on the caller's own box (server ignores any userId from the client). `TimerAction` and `CloseSession` require host. Every method returns a `{ok,error?}` result.
+
+## 10. Admin (Phase A1)
+
+All routes require a bearer token whose **database** role is `Admin` (policy `AdminOnly`) and the stricter `admin` rate-limit policy. A suspended account receives `403 account_suspended` before any controller runs. The role is re-read from the database on every request, so a demotion applies on the next call.
+
+| Method | Route | Body | Result |
+|---|---|---|---|
+| POST | /admin/users/{id}/promote | — | `AdminUserDto` |
+| POST | /admin/users/{id}/demote | — | `AdminUserDto` |
+
+`AdminUserDto`: `{userId, fullName, email, profileImageUrl, role, isActive, emailVerified, createdAt, lastLoginAt, lastActiveAt}`. It never contains a password hash, token, task title or file path.
+
+`AuthResponse.user` now also includes `role` (`User` / `Admin`). Auth events, email logs, reports, analytics, teams, moderation and announcements are added in later phases.
+

@@ -9,6 +9,6 @@ public record LoginRequest(string Email, string Password);
 public record ForgotPasswordRequest(string Email);
 public record ResetPasswordRequest(string Token, string NewPassword);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-public record UserDto(int UserId, string FullName, string Email, string? ProfileImageUrl, bool EmailVerified);
+public record UserDto(int UserId, string FullName, string Email, string? ProfileImageUrl, bool EmailVerified, string Role);
 public record AuthResponse(string Token, UserDto User);
 public record OAuthCallbackResult(AuthResponse Auth, string RedirectUrl);

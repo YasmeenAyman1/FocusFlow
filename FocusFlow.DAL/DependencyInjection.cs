@@ -35,6 +35,10 @@ public static class DependencyInjection
         services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.TeamInvitation>, GenericRepository<FocusFlow.DAL.Entities.TeamInvitation>>();
         services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.TeamMessage>, GenericRepository<FocusFlow.DAL.Entities.TeamMessage>>();
         services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.TeamTask>, GenericRepository<FocusFlow.DAL.Entities.TeamTask>>();
+        services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.AuditLog>, GenericRepository<FocusFlow.DAL.Entities.AuditLog>>();
+        services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.EmailLog>, GenericRepository<FocusFlow.DAL.Entities.EmailLog>>();
+        services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.AuthEvent>, GenericRepository<FocusFlow.DAL.Entities.AuthEvent>>();
+        services.AddScoped<IGenericRepository<FocusFlow.DAL.Entities.Report>, GenericRepository<FocusFlow.DAL.Entities.Report>>();
         services.AddScoped<IUnitOfWork, UnitOfWorkImpl>();
 
         return services;
