@@ -19,11 +19,19 @@
   }
 
   const links = [
-    { page: "dashboard", href: "dashboard.html", label: "Dashboard" },
-    { page: "tasks", href: "tasks.html", label: "Tasks" },
-    { page: "teams", href: "teams.html", label: "Teams" },
+    { page: "dashboard", href: "dashboard.html", label: "Home" },
+    { page: "teams", href: "teams.html", label: "Rooms" },
+    { page: "tasks", href: "tasks.html", label: "Progress" },
     { page: "library", href: "library.html", label: "Library" },
     { page: "profile", href: "profile.html", label: "Profile" }
+  ];
+
+  const bottomLinks = [
+    { page: "dashboard", href: "dashboard.html", label: "Home", icon: "M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" },
+    { page: "teams", href: "teams.html", label: "Rooms", icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
+    { page: "tasks", href: "tasks.html", label: "Progress", icon: "M3 3v18h18M7 16v-5M12 16V8M17 16v-3" },
+    { page: "library", href: "library.html", label: "Library", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" },
+    { page: "profile", href: "profile.html", label: "Profile", icon: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8" }
   ];
 
   let currentUser = Api.getUser();
@@ -51,9 +59,32 @@
   }
 
   function logo() {
-    const mark = UI.el("span", { class: "logo-mark", "aria-hidden": "true" });
-    mark.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>';
-    return mark;
+    return UI.el("img", {
+      class: "brand-logo",
+      src: "images/logo/logo-horizontal.svg",
+      alt: "",
+      "aria-hidden": "true"
+    });
+  }
+
+  function buildBottomNav() {
+    const nav = UI.el("nav", { class: "bottom-nav", "aria-label": "Mobile navigation" });
+    const inner = UI.el("div", { class: "bottom-nav-inner" });
+    bottomLinks.forEach((link) => {
+      const item = UI.el("a", {
+        class: "bottom-nav-link" + (page === link.page ? " active" : ""),
+        href: link.href,
+        "aria-current": page === link.page ? "page" : null
+      });
+      const icon = UI.el("span", { class: "bottom-nav-icon", "aria-hidden": "true" });
+      icon.appendChild(svg(link.icon));
+      item.appendChild(icon);
+      item.appendChild(UI.el("span", { text: link.label }));
+      inner.appendChild(item);
+    });
+    nav.appendChild(inner);
+    document.body.appendChild(nav);
+    document.body.classList.add("has-bottom-nav");
   }
 
   function buildNav() {
@@ -61,10 +92,7 @@
     if (!placeholder) return;
     const header = UI.el("header", { class: "topnav" });
     const inner = UI.el("div", { class: "topnav-inner" });
-    const brand = UI.el("a", { class: "brand", href: "dashboard.html", "aria-label": "Focus Flow home" }, [
-      logo(),
-      UI.el("span", { class: "brand-name", text: "Focus Flow" })
-    ]);
+    const brand = UI.el("a", { class: "brand", href: "dashboard.html", "aria-label": "focusflow home" }, [logo()]);
     const nav = UI.el("nav", { class: "nav-links", "aria-label": "Main navigation" });
     links.forEach((link) => {
       nav.appendChild(UI.el("a", {
@@ -124,6 +152,7 @@
         closeNotifications();
       }
     });
+    buildBottomNav();
   }
 
   function logoutUser() {

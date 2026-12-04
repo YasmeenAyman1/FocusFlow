@@ -1,16 +1,57 @@
+/* focusflow design tokens - colors sampled from the Figma screens (+-4 per channel). */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;font-style:normal;font-display:swap;src:url("../fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;font-style:normal;font-display:swap;src:url("../fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;font-style:normal;font-display:swap;src:url("../fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:800;font-style:normal;font-display:swap;src:url("../fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");}
+
 :root{
-  --font: "Inter", "Segoe UI", system-ui, sans-serif;
-  --c-primary:#5B5BD6; --c-primary-dark:#4747B8; --c-primary-soft:#EEEEFC;
-  --c-bg:#F7F7FB; --c-surface:#FFFFFF; --c-border:#E4E4EE;
-  --c-text:#1F2033; --c-text-muted:#6B6C85;
-  --c-high:#E5484D; --c-high-soft:#FDECEC;
+  --font: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* brand violet */
+  --c-primary-400:#7C3AED;        /* light end of gradients */
+  --c-primary:#6D28D9;            /* main violet */
+  --c-primary-dark:#5B21B6;       /* deep violet (streak card, pressed) */
+  --c-primary-soft:#E9DEFF;       /* chips, soft fills */
+  --grad-primary:linear-gradient(135deg,#7C3AED 0%,#5B21B6 100%);
+  --grad-card:linear-gradient(135deg,#7C3AED 0%,#5B21B6 100%);
+
+  /* page + surfaces */
+  --c-bg:#F1EDFF;
+  --c-bg-lavender:#D3BDF9;        /* blurred blob top-left */
+  --c-bg-mint:#CCF4F4;            /* blurred blob bottom-right */
+  --c-surface:#FFFFFF;
+  --c-surface-glass:rgba(255,255,255,.72);
+  --c-border:#DBD2F2;
+  --c-text:#1F2433;
+  --c-text-muted:#66677F;
+  --c-dark-card:#0C0C1C;          /* "Level up pending" card */
+
+  /* accents */
+  --c-mint:#5CFCD4;               /* sessions card, success tiles */
+  --c-amber:#F5A524;              /* selected break chip, XP card */
+  --c-peach:#F4E4D4;              /* streak pill bg */
+  --c-peach-text:#B45309;
+
+  /* priority + status (unchanged meaning) */
+  --c-high:#E5484D;  --c-high-soft:#FDECEC;
   --c-medium:#F5A524; --c-medium-soft:#FEF3DC;
-  --c-low:#30A46C; --c-low-soft:#E6F6EE;
+  --c-low:#30A46C;   --c-low-soft:#E6F6EE;
   --c-success:#30A46C; --c-danger:#E5484D;
   --c-gold:#E8B923; --c-silver:#9AA0AE; --c-bronze:#C27A3E;
-  --radius:12px; --radius-sm:8px; --shadow:0 2px 10px rgba(31,32,51,.08);
+
+  /* shape + depth */
+  --radius:24px; --radius-sm:16px; --radius-pill:999px;
+  --shadow:0 10px 30px rgba(109,40,217,.14);
+  --shadow-lg:0 20px 50px rgba(109,40,217,.22);
+  --shadow-btn:0 8px 20px rgba(109,40,217,.35);
+  --blur:blur(14px);
+
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
-  --fs-sm:13px; --fs-md:15px; --fs-lg:18px; --fs-xl:24px; --fs-timer:72px;
-  --shadow-lg:0 18px 50px rgba(31,32,51,.16);
+  --fs-sm:13px; --fs-md:15px; --fs-lg:18px; --fs-xl:26px; --fs-timer:72px;
   --nav-height:64px;
 }
+/* page backgrounds used on splash/auth/home */
+.ff-bg{background:
+  radial-gradient(60% 40% at 0% 15%,var(--c-bg-lavender) 0%,transparent 70%),
+  radial-gradient(55% 40% at 100% 85%,var(--c-bg-mint) 0%,transparent 70%),
+  var(--c-bg);}
