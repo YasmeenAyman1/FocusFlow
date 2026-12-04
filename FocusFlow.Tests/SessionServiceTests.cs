@@ -65,13 +65,14 @@ public class SessionServiceTests
     private static FocusSession AddTeamSession(
         TestDatabase db,
         Team team,
-        User host,
+        User? host,
         params (User User, int CheckedTasks)[] participants)
     {
+        var startedBy = host ?? team.Owner;
         var session = new FocusSession
         {
-            StartedBy = host.UserId,
-            StartedByUser = host,
+            StartedBy = startedBy.UserId,
+            StartedByUser = startedBy,
             TeamId = team.TeamId,
             Team = team,
             TimerMode = TimerMode.Pomodoro,
@@ -81,7 +82,7 @@ public class SessionServiceTests
             Status = SessionStatus.Active,
             CurrentPhase = SessionPhase.Focus,
             PhaseStartedAt = Start,
-            HostUserId = host.UserId,
+            HostUserId = host?.UserId,
             HostUser = host,
             StartedAt = Start
         };
@@ -191,6 +192,85 @@ public class SessionServiceTests
 
         await service.LeaveSessionAsync(carol.UserId, session.SessionId);
         Assert.Null(db.Context.FocusSessions.Single(s => s.SessionId == session.SessionId).HostUserId);
+    }
+
+    [Fact]
+    public async Task LeaveSession_LastParticipantAutoClosesAndTeamCanStartAnother()
+    {
+        using var db = new TestDatabase();
+        var (alice, _, _) = AddUsers(db);
+        var team = AddTeam(db, alice, (alice, Start));
+        var uow = db.CreateUnitOfWork();
+        var clock = new FixedClock(Start);
+        var service = CreateService(uow, clock);
+
+        var first = await service.CreateSessionAsync(
+            alice.UserId,
+            new CreateSessionRequest("Pomodoro", null, null, null, team.TeamId, null));
+        var task = await service.AddTaskAsync(
+            alice.UserId,
+            first.SessionId,
+            new AddSessionTaskRequest("Owner task", "High", null, null));
+        await service.CheckTaskAsync(alice.UserId, first.SessionId, task.TaskId, new CheckSessionTaskRequest(true));
+
+        clock.UtcNow = Start.AddMinutes(10);
+        await service.LeaveSessionAsync(alice.UserId, first.SessionId);
+
+        var closed = db.Context.FocusSessions.Single(s => s.SessionId == first.SessionId);
+        Assert.Equal(SessionStatus.Closed, closed.Status);
+        Assert.NotNull(closed.EndedAt);
+        var participant = db.Context.SessionParticipants.Single(p => p.SessionId == first.SessionId);
+        Assert.Equal(1, participant.TasksCompleted);
+        Assert.Equal(1, participant.SessionRank);
+        Assert.Equal(1, db.Context.TeamMembers.Single(m => m.TeamId == team.TeamId && m.UserId == alice.UserId).TotalCompleted);
+
+        var second = await service.CreateSessionAsync(
+            alice.UserId,
+            new CreateSessionRequest("Pomodoro", null, null, null, team.TeamId, null));
+
+        Assert.NotEqual(first.SessionId, second.SessionId);
+        Assert.Equal("Active", second.Status);
+    }
+
+    [Fact]
+    public async Task JoinSession_OwnerBecomesHostWhenHostIsNull()
+    {
+        using var db = new TestDatabase();
+        var (alice, bob, _) = AddUsers(db);
+        var team = AddTeam(db, alice, (alice, Start), (bob, Start.AddMinutes(1)));
+        var uow = db.CreateUnitOfWork();
+        var service = CreateService(uow, new FixedClock(Start.AddMinutes(10)));
+
+        var session = AddTeamSession(db, team, null, (bob, 0));
+        Assert.Null(db.Context.FocusSessions.Single(s => s.SessionId == session.SessionId).HostUserId);
+
+        var state = await service.JoinSessionAsync(alice.UserId, session.SessionId);
+
+        Assert.Equal(alice.UserId, db.Context.FocusSessions.Single(s => s.SessionId == session.SessionId).HostUserId);
+        Assert.Equal(alice.UserId, state.HostUserId);
+        Assert.True(state.IsHost);
+    }
+
+    [Fact]
+    public async Task CloseSession_TeamOwnerCanCloseWhenActingHostExists()
+    {
+        using var db = new TestDatabase();
+        var (alice, bob, _) = AddUsers(db);
+        var team = AddTeam(db, alice, (alice, Start), (bob, Start.AddMinutes(1)));
+        var uow = db.CreateUnitOfWork();
+        var service = CreateService(uow, new FixedClock(Start.AddMinutes(10)));
+
+        var session = AddTeamSession(db, team, bob, (alice, 2), (bob, 1));
+
+        var ownerView = await service.GetSessionAsync(alice.UserId, session.SessionId);
+        Assert.True(ownerView.CanClose);
+        Assert.False(ownerView.IsHost);
+
+        var result = await service.CloseSessionAsync(alice.UserId, session.SessionId);
+
+        Assert.Equal(2, result.Results.Single(r => r.UserId == alice.UserId).TasksCompleted);
+        Assert.Equal(1, result.Results.Single(r => r.UserId == bob.UserId).TasksCompleted);
+        Assert.Equal(SessionStatus.Closed, db.Context.FocusSessions.Single(s => s.SessionId == session.SessionId).Status);
     }
 
     [Fact]

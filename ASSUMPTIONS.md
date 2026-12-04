@@ -116,11 +116,15 @@ The priority order used was: `Requirements.md` §0 → `Database.md`/`schema.sql
     `userId` supplied by a client is ignored. Editing another participant's task
     returns `404` (the task is not in the caller's box), which avoids leaking
     whether another user's task exists.
-25. **Host transfer on leave.** When the host leaves a team session, the next
-    participant who has not left (ordered by `JoinedAt`, then `ParticipantId`)
-    becomes host. If nobody remains, `HostUserId` becomes `null`; the session can
-    then only be closed by a user who is still authorized (in practice the team
-    owner can re-enter and become host again).
+25. **Host transfer on leave, host repair on enter and auto-close.** When the host
+    leaves a team session, the next participant who has not left (ordered by
+    `JoinedAt`, then `ParticipantId`) becomes host. When the last participant
+    leaves, the session is auto-closed in the same transaction with the normal
+    ranking and cumulative-total rules, so it no longer blocks the team's active
+    session slot. On enter, if `HostUserId` is null or the host participant had
+    already left, the team owner becomes host when the owner is the one entering;
+    otherwise the earliest present participant becomes host. A team session can be
+    closed by the Team Owner or by the current host.
 26. **Session results include every participant who joined, including users who
     left before close.** Their checked tasks are counted. This preserves the
     contribution they made before leaving. Ranks use competition ranking

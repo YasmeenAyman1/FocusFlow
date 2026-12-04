@@ -5,9 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FocusFlow.PL.Controllers;
 
-[ApiController]
-[Authorize]
-[Route("api/dashboard")]
+
 public class DashboardController : ControllerBase
 {
     private readonly IDashboardService _dashboard;

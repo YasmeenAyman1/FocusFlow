@@ -153,6 +153,8 @@ public class SessionService : ISessionService
         var participant = session.Participants.FirstOrDefault(p => p.UserId == userId);
         var now = _clock.UtcNow;
         var isNew = participant is null;
+        var hostWasLeft = session.HostUserId.HasValue &&
+            session.Participants.Any(p => p.UserId == session.HostUserId.Value && p.LeftAt is not null);
         if (participant is null)
         {
             var user = await _uow.Users.GetByIdAsync(userId, cancellationToken)
@@ -174,6 +176,7 @@ public class SessionService : ISessionService
             participant.LeftAt = null;
         }
 
+        var hostChanged = await RepairHostIfNeededAsync(session, userId, hostWasLeft, cancellationToken);
         await AttachTasksAsync(participant, userId, null, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
 
@@ -183,38 +186,80 @@ public class SessionService : ISessionService
             await SafeNotifyAsync(() => _notifier.NotifyParticipantJoinedAsync(sessionId, dto, cancellationToken), "participant joined");
         }
 
+        if (hostChanged)
+        {
+            await SafeNotifyAsync(() => _notifier.NotifyHostChangedAsync(sessionId, session.HostUserId ?? 0, cancellationToken), "host changed");
+        }
+
         return await GetSessionCoreAsync(userId, sessionId, cancellationToken);
     }
 
     public async Task LeaveSessionAsync(int userId, int sessionId, CancellationToken cancellationToken = default)
     {
-        var session = await LoadSessionAsync(sessionId, cancellationToken);
-        await EnsureCanAccessAsync(session, userId, cancellationToken);
-        var participant = session.Participants.FirstOrDefault(p => p.UserId == userId)
-            ?? throw new NotFoundException("You are not in this session.");
-        if (participant.LeftAt is not null)
+        var gate = SessionLocks.GetOrAdd(sessionId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            return;
-        }
+            var session = await LoadSessionAsync(sessionId, cancellationToken);
+            await EnsureCanAccessAsync(session, userId, cancellationToken);
+            var participant = session.Participants.FirstOrDefault(p => p.UserId == userId)
+                ?? throw new NotFoundException("You are not in this session.");
+            if (participant.LeftAt is not null)
+            {
+                return;
+            }
 
-        participant.LeftAt = _clock.UtcNow;
-        var newHostId = session.HostUserId;
-        if (session.HostUserId == userId)
-        {
-            var next = session.Participants
-                .Where(p => p.UserId != userId && p.LeftAt is null)
-                .OrderBy(p => p.JoinedAt)
-                .ThenBy(p => p.ParticipantId)
-                .FirstOrDefault();
-            session.HostUserId = next?.UserId;
-            newHostId = session.HostUserId;
-        }
+            var now = _clock.UtcNow;
+            var newHostId = session.HostUserId;
+            IReadOnlyList<(SessionParticipant Item, int Rank)>? ranked = null;
+            var autoClosed = false;
 
-        await _uow.SaveChangesAsync(cancellationToken);
-        await SafeNotifyAsync(() => _notifier.NotifyParticipantLeftAsync(sessionId, userId, cancellationToken), "participant left");
-        if (newHostId != userId)
+            await using var transaction = await _uow.BeginTransactionAsync(cancellationToken);
+
+            participant.LeftAt = now;
+            if (session.HostUserId == userId)
+            {
+                var next = session.Participants
+                    .Where(p => p.UserId != userId && p.LeftAt is null)
+                    .OrderBy(p => p.JoinedAt)
+                    .ThenBy(p => p.ParticipantId)
+                    .FirstOrDefault();
+                session.HostUserId = next?.UserId;
+                session.HostUser = next?.User;
+                newHostId = session.HostUserId;
+            }
+
+            if (session.TeamId.HasValue &&
+                session.Status == SessionStatus.Active &&
+                session.Participants.All(p => p.LeftAt is not null))
+            {
+                ranked = await CloseSessionCoreAsync(session, now, cancellationToken);
+                autoClosed = true;
+            }
+            else
+            {
+                await _uow.SaveChangesAsync(cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+
+            await SafeNotifyAsync(() => _notifier.NotifyParticipantLeftAsync(sessionId, userId, cancellationToken), "participant left");
+            if (newHostId != userId)
+            {
+                await SafeNotifyAsync(() => _notifier.NotifyHostChangedAsync(sessionId, newHostId ?? 0, cancellationToken), "host changed");
+            }
+
+            if (autoClosed && ranked is not null && session.TeamId.HasValue)
+            {
+                var results = BuildResults(ranked);
+                var leaderboard = await GetLeaderboardCoreAsync(session.TeamId.Value, cancellationToken);
+                await SafeNotifyAsync(() => _notifier.NotifySessionClosedAsync(session.TeamId.Value, sessionId, results, leaderboard, cancellationToken), "session closed");
+                await SafeNotifyAsync(() => _notifier.NotifyLeaderboardAsync(session.TeamId.Value, leaderboard, cancellationToken), "leaderboard updated");
+            }
+        }
+        finally
         {
-            await SafeNotifyAsync(() => _notifier.NotifyHostChangedAsync(sessionId, newHostId ?? 0, cancellationToken), "host changed");
+            gate.Release();
         }
     }
 
@@ -233,42 +278,10 @@ public class SessionService : ISessionService
 
             var now = _clock.UtcNow;
             await using var transaction = await _uow.BeginTransactionAsync(cancellationToken);
-
-            var ordered = session.Participants
-                .OrderByDescending(p => p.SessionTasks.Count(st => st.IsChecked))
-                .ThenBy(p => p.JoinedAt)
-                .ThenBy(p => p.ParticipantId)
-                .ToList();
-            var ranked = RankingCalculator.Rank(ordered, p => p.SessionTasks.Count(st => st.IsChecked));
-
-            foreach (var (participant, rank) in ranked)
-            {
-                participant.TasksCompleted = participant.SessionTasks.Count(st => st.IsChecked);
-                participant.SessionRank = rank;
-            }
-
-            if (session.TeamId.HasValue)
-            {
-                foreach (var participant in session.Participants)
-                {
-                    var member = await _uow.Teams.GetMembershipAsync(session.TeamId.Value, participant.UserId, cancellationToken);
-                    if (member is not null)
-                    {
-                        member.TotalCompleted += participant.TasksCompleted;
-                    }
-                }
-            }
-
-            session.Status = SessionStatus.Closed;
-            session.EndedAt = now;
-            await _uow.SaveChangesAsync(cancellationToken);
+            var ranked = await CloseSessionCoreAsync(session, now, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var results = ranked
-                .Select(r => new SessionResultDto(r.Item.UserId, r.Item.User.FullName, r.Item.TasksCompleted, r.Rank))
-                .OrderBy(r => r.Rank)
-                .ThenBy(r => r.UserId)
-                .ToList();
+            var results = BuildResults(ranked);
 
             if (session.TeamId.HasValue)
             {
@@ -284,6 +297,50 @@ public class SessionService : ISessionService
             gate.Release();
         }
     }
+
+    private async Task<IReadOnlyList<(SessionParticipant Item, int Rank)>> CloseSessionCoreAsync(
+        FocusSession session,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var ordered = session.Participants
+            .OrderByDescending(p => p.SessionTasks.Count(st => st.IsChecked))
+            .ThenBy(p => p.JoinedAt)
+            .ThenBy(p => p.ParticipantId)
+            .ToList();
+        var ranked = RankingCalculator.Rank(ordered, p => p.SessionTasks.Count(st => st.IsChecked));
+
+        foreach (var (participant, rank) in ranked)
+        {
+            participant.TasksCompleted = participant.SessionTasks.Count(st => st.IsChecked);
+            participant.SessionRank = rank;
+        }
+
+        if (session.TeamId.HasValue)
+        {
+            foreach (var participant in session.Participants)
+            {
+                var member = await _uow.Teams.GetMembershipAsync(session.TeamId.Value, participant.UserId, cancellationToken);
+                if (member is not null)
+                {
+                    member.TotalCompleted += participant.TasksCompleted;
+                }
+            }
+        }
+
+        session.Status = SessionStatus.Closed;
+        session.EndedAt = now;
+        await _uow.SaveChangesAsync(cancellationToken);
+        return ranked;
+    }
+
+    private static IReadOnlyList<SessionResultDto> BuildResults(
+        IReadOnlyList<(SessionParticipant Item, int Rank)> ranked)
+        => ranked
+            .Select(r => new SessionResultDto(r.Item.UserId, r.Item.User.FullName, r.Item.TasksCompleted, r.Rank))
+            .OrderBy(r => r.Rank)
+            .ThenBy(r => r.UserId)
+            .ToList();
 
     public async Task<TimerStateDto> GetTimerAsync(int userId, int sessionId, CancellationToken cancellationToken = default)
     {
@@ -566,6 +623,16 @@ public class SessionService : ISessionService
 
         var hostName = session.HostUser?.FullName
             ?? session.Participants.FirstOrDefault(p => p.UserId == session.HostUserId)?.User.FullName;
+        var team = session.Team;
+        if (team is null && session.TeamId.HasValue)
+        {
+            team = await _uow.Teams.GetWithOwnerAsync(session.TeamId.Value, cancellationToken);
+        }
+
+        var canClose = session.Status == SessionStatus.Active &&
+            (session.TeamId is null
+                ? session.StartedBy == userId
+                : session.HostUserId == userId || team?.OwnerId == userId);
 
         return new SessionDto(
             session.SessionId,
@@ -579,7 +646,7 @@ public class SessionService : ISessionService
             session.StartedByUser.FullName,
             session.StartedAt,
             session.HostUserId == userId,
-            session.Status == SessionStatus.Active && (session.TeamId is null ? session.StartedBy == userId : session.HostUserId == userId),
+            canClose,
             advance.State,
             participants,
             shared);
@@ -623,10 +690,52 @@ public class SessionService : ISessionService
             return;
         }
 
-        if (session.HostUserId != userId)
+        var team = session.Team
+            ?? await _uow.Teams.GetWithOwnerAsync(session.TeamId.Value, cancellationToken);
+        if (session.HostUserId != userId && team?.OwnerId != userId)
         {
-            throw new ForbiddenException("Only the host can close this session.");
+            throw new ForbiddenException("Only the team owner or host can close this session.");
         }
+    }
+
+    private async Task<bool> RepairHostIfNeededAsync(
+        FocusSession session,
+        int enteringUserId,
+        bool hostWasLeft,
+        CancellationToken cancellationToken)
+    {
+        if (session.TeamId is null || (session.HostUserId.HasValue && !hostWasLeft))
+        {
+            return false;
+        }
+
+        var team = session.Team
+            ?? await _uow.Teams.GetWithOwnerAsync(session.TeamId.Value, cancellationToken);
+        int? newHostId;
+        if (team is not null && team.OwnerId == enteringUserId)
+        {
+            newHostId = team.OwnerId;
+        }
+        else
+        {
+            newHostId = session.Participants
+                .Where(p => p.LeftAt is null)
+                .OrderBy(p => p.JoinedAt)
+                .ThenBy(p => p.ParticipantId)
+                .Select(p => (int?)p.UserId)
+                .FirstOrDefault();
+        }
+
+        if (newHostId == session.HostUserId)
+        {
+            return false;
+        }
+
+        session.HostUserId = newHostId;
+        session.HostUser = newHostId.HasValue
+            ? session.Participants.FirstOrDefault(p => p.UserId == newHostId.Value)?.User
+            : null;
+        return true;
     }
 
     private async Task EnsureCanControlAsync(FocusSession session, int userId, CancellationToken cancellationToken)
