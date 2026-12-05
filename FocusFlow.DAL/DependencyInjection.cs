@@ -16,7 +16,8 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString, sql =>
             {
                 sql.MigrationsAssembly(typeof(FocusFlowDbContext).Assembly.FullName);
-                sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+                // The BLL starts user-initiated transactions, which the SQL Server retrying
+                // execution strategy does not support unless every operation is wrapped in it.
                 sql.CommandTimeout(60);
             }));
 

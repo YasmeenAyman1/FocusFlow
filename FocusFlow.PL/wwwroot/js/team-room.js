@@ -49,7 +49,7 @@
     metaEl.appendChild(UI.el("span", { class: "chip", text: room.accessMode + " access" }));
     metaEl.appendChild(UI.el("span", { class: "badge " + (room.role === "Owner" ? "badge-primary" : ""), text: room.role }));
     metaEl.appendChild(UI.el("span", { class: "small muted", text: room.memberCount + (room.memberCount === 1 ? " member" : " members") }));
-    document.title = room.teamName + " — Focus Flow";
+    document.title = room.teamName + " — focusflow.";
 
     if (room.activeSession) {
       enterSession.hidden = false;

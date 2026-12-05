@@ -66,7 +66,7 @@
       return;
     }
     const max = Math.max(...values);
-    const colors = values.map((value) => value === max && max > 0 ? "#4747B8" : "#5B5BD6");
+    const colors = values.map((value) => value === max && max > 0 ? "#5B21B6" : "#7C3AED");
     weekChart = new Chart(canvas, {
       type: "bar",
       data: {
@@ -83,8 +83,8 @@
         maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: (ctx) => ctx.parsed.y + " finished" } } },
         scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { color: "#6B6C85" } },
-          y: { beginAtZero: true, ticks: { precision: 0, color: "#6B6C85" }, grid: { color: "#EEEEF4" }, border: { display: false } }
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: "#66677F" } },
+          y: { beginAtZero: true, ticks: { precision: 0, color: "#66677F" }, grid: { color: "#EEEEF4" }, border: { display: false } }
         }
       }
     });
@@ -110,15 +110,15 @@
         type: "bar",
         data: {
           labels,
-          datasets: [{ data: values, backgroundColor: "#8A5CF6", borderRadius: 6, maxBarThickness: 34 }]
+          datasets: [{ data: values, backgroundColor: "#6D28D9", borderRadius: 6, maxBarThickness: 34 }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false }, tooltip: { displayColors: false } },
           scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: "#6B6C85" } },
-            y: { beginAtZero: true, ticks: { precision: 0, color: "#6B6C85" }, grid: { color: "#EEEEF4" }, border: { display: false } }
+            x: { grid: { display: false }, border: { display: false }, ticks: { color: "#66677F" } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: "#66677F" }, grid: { color: "#EEEEF4" }, border: { display: false } }
           }
         }
       });

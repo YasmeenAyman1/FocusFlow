@@ -57,7 +57,7 @@
     emailInput.value = profile.email;
     notificationsInput.checked = Boolean(profile.emailNotificationsEnabled);
     renderAvatar();
-    document.title = profile.fullName + " — Focus Flow";
+    document.title = profile.fullName + " — focusflow.";
   }
 
   async function loadProfile() {

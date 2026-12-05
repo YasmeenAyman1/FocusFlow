@@ -119,7 +119,7 @@ public static class EmailTemplates
     private static string Button(string label, string href) => $$"""
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn" style="margin:28px 0;">
           <tr>
-            <td align="center" bgcolor="#5B5BD6" style="border-radius:10px;background-color:#5B5BD6;background-image:linear-gradient(135deg,#5B5BD6,#8A5CF6);">
+            <td align="center" bgcolor="#6D28D9" style="border-radius:10px;background-color:#6D28D9;background-image:linear-gradient(135deg,#6D28D9,#5B21B6);">
               <a href="{{WebUtility.HtmlEncode(href)}}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font-family:{{Font}};font-size:15px;font-weight:700;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px;">{{WebUtility.HtmlEncode(label)}}</a>
             </td>
           </tr>
@@ -129,7 +129,7 @@ public static class EmailTemplates
     private static string Notice(string text) => $$"""
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
           <tr>
-            <td style="background-color:#EEEEFC;border-left:4px solid #5B5BD6;border-radius:8px;padding:14px 16px;font-family:{{Font}};font-size:13px;line-height:20px;color:#4747B8;">
+            <td style="background-color:#E9DEFF;border-left:4px solid #6D28D9;border-radius:8px;padding:14px 16px;font-family:{{Font}};font-size:13px;line-height:20px;color:#5B21B6;">
               {{WebUtility.HtmlEncode(text)}}
             </td>
           </tr>
@@ -151,7 +151,7 @@ public static class EmailTemplates
 
     private static string FallbackLink(string link) => $$"""
         <p style="margin:24px 0 6px;font-family:{{Font}};font-size:12px;line-height:18px;color:#6B6C85;">If the button above doesn't work, copy and paste this link into your browser:</p>
-        <p style="margin:0;font-family:{{Font}};font-size:12px;line-height:18px;word-break:break-all;"><a href="{{WebUtility.HtmlEncode(link)}}" target="_blank" rel="noopener" style="color:#5B5BD6;text-decoration:underline;">{{WebUtility.HtmlEncode(link)}}</a></p>
+        <p style="margin:0;font-family:{{Font}};font-size:12px;line-height:18px;word-break:break-all;"><a href="{{WebUtility.HtmlEncode(link)}}" target="_blank" rel="noopener" style="color:#6D28D9;text-decoration:underline;">{{WebUtility.HtmlEncode(link)}}</a></p>
         """;
 
     private static string BrandMark() =>
@@ -178,7 +178,7 @@ public static class EmailTemplates
             body{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}
             table{border-collapse:collapse;}
             img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
-            a{color:#5B5BD6;}
+            a{color:#6D28D9;}
             @media only screen and (max-width:620px){
               .wrapper{padding:20px 12px !important;}
               .header{padding:26px 22px 0 !important;}
@@ -196,14 +196,14 @@ public static class EmailTemplates
               <td align="center" class="wrapper" style="padding:40px 16px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#FFFFFF;border:1px solid #E4E4EE;border-radius:16px;overflow:hidden;">
                   <tr>
-                    <td style="height:5px;background-color:#5B5BD6;background-image:linear-gradient(90deg,#5B5BD6,#8A5CF6);font-size:0;line-height:0;">&nbsp;</td>
+                    <td style="height:5px;background-color:#6D28D9;background-image:linear-gradient(90deg,#6D28D9,#5B21B6);font-size:0;line-height:0;">&nbsp;</td>
                   </tr>
                   <tr>
                     <td class="header" style="padding:32px 40px 0;">
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                           {{BrandMark()}}
-                          <td style="padding-left:12px;font-family:{{Font}};font-size:20px;font-weight:700;letter-spacing:-0.2px;color:#1F2033;">Focus<span style="color:#5B5BD6;">Flow</span></td>
+                          <td style="padding-left:12px;font-family:{{Font}};font-size:20px;font-weight:700;letter-spacing:-0.2px;color:#1F2033;">Focus<span style="color:#6D28D9;">Flow</span></td>
                         </tr>
                       </table>
                     </td>
